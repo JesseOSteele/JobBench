@@ -51,12 +51,26 @@ def init():
         c.execute("CREATE TABLE IF NOT EXISTS files(id INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT NOT NULL, "
                   "owner_id INTEGER NOT NULL, name TEXT NOT NULL, size INTEGER NOT NULL, added INTEGER NOT NULL)")
         c.execute("CREATE TABLE IF NOT EXISTS synced(uid TEXT PRIMARY KEY, hash TEXT)")
+        c.execute("CREATE TABLE IF NOT EXISTS clients(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, "
+                  "contact TEXT NOT NULL DEFAULT '', address TEXT NOT NULL DEFAULT '', notes TEXT NOT NULL DEFAULT '', "
+                  "created INTEGER NOT NULL DEFAULT 0)")
+        if "client_id" not in have:
+            c.execute("ALTER TABLE jobs ADD COLUMN client_id INTEGER NOT NULL DEFAULT 0")
+        # Jobs saved before client records existed get linked to one, made from the name they already carry.
+        for r in c.execute("SELECT id,client,contact,address FROM jobs WHERE client_id=0 AND client!='' ORDER BY id").fetchall():
+            data = {"client": r["client"], "contact": r["contact"], "address": r["address"]}
+            link_client(c, data)
+            c.execute("UPDATE jobs SET client_id=? WHERE id=?", (data["client_id"], r["id"]))
 
 def jobs():
     now = int(time.time())
     with closing(db()) as c:
         rows = [dict(r, parts=json.loads(r["parts"])) for r in c.execute("SELECT * FROM jobs ORDER BY id DESC")]
+        people = {r["id"]: r for r in c.execute("SELECT * FROM clients")}
     for j in rows:
+        k = people.get(j["client_id"])
+        if k:
+            j["client"], j["contact"], j["address"] = k["name"], k["contact"], k["address"]
         # Hourly jobs: expected pay is rate x time logged so far, including a running timer.
         if j["kind"] == "client" and j["pay_mode"] == "hourly":
             worked = j["seconds"] + (now - j["timer_start"] if j["timer_start"] else 0)
@@ -129,6 +143,63 @@ def clean_parts(parts):
         out.append(dict(text, qty=max(1, min(int(p.get("qty") or 1), 999)),
                         cost_pence=max(0, min(int(p.get("cost_pence") or 0), 10**8))))
     return out
+
+def link_client(c, data):
+    """Points a job at its client record, creating the record from the name if it is new."""
+    if "client" not in data:
+        return
+    name = data["client"]
+    if not name:
+        data["client_id"] = 0
+        return
+    contact, address = data.get("contact", ""), data.get("address", "")
+    row = c.execute("SELECT * FROM clients WHERE lower(name)=lower(?)", (name,)).fetchone()
+    if row:
+        c.execute("UPDATE clients SET contact=?, address=? WHERE id=?",
+                  (contact or row["contact"], address or row["address"], row["id"]))
+        data["client_id"] = row["id"]
+    else:
+        data["client_id"] = c.execute("INSERT INTO clients(name,contact,address,created) VALUES(?,?,?,?)",
+                                      (name, contact, address, int(time.time()))).lastrowid
+
+def clients_list():
+    js = jobs()
+    with closing(db()) as c:
+        rows = [dict(r) for r in c.execute("SELECT * FROM clients ORDER BY name COLLATE NOCASE")]
+    for k in rows:
+        mine = [j for j in js if j["client_id"] == k["id"]]
+        k["jobs"] = len(mine)
+        k["owed_pence"] = sum(j["pay_pence"] for j in mine if j["kind"] == "client" and not j["paid"] and j["status"] == "Done")
+    return rows
+
+def client_export(cid):
+    with closing(db()) as c:
+        k = c.execute("SELECT * FROM clients WHERE id=?", (cid,)).fetchone()
+        if not k:
+            return None
+        names = [dict(r) for r in c.execute(
+            "SELECT f.name,f.size FROM files f JOIN jobs j ON f.owner='job' AND f.owner_id=j.id WHERE j.client_id=?", (cid,))]
+    return {"exported": dt.datetime.now().isoformat(timespec="seconds"), "client": dict(k),
+            "jobs": [j for j in jobs() if j["client_id"] == cid], "attached_pdfs": names}
+
+def erase_client(cid, mode):
+    with closing(db()) as c, c:
+        k = c.execute("SELECT * FROM clients WHERE id=?", (cid,)).fetchone()
+        if not k:
+            raise ValueError("Client not found")
+        ids = [r[0] for r in c.execute("SELECT id FROM jobs WHERE client_id=?", (cid,))]
+        if mode == "all":
+            for i in ids:
+                remove_files(c, "job", i)
+                c.execute("DELETE FROM jobs WHERE id=?", (i,))
+            c.execute("DELETE FROM clients WHERE id=?", (cid,))
+        elif mode == "details":
+            label = "Former client %d" % cid
+            c.execute("UPDATE clients SET name=?, contact='', address='', notes='' WHERE id=?", (label, cid))
+            c.execute("UPDATE jobs SET client=?, contact='', address='' WHERE client_id=?", (label, cid))
+        else:
+            raise ValueError("Unknown erase option")
+    return len(ids)
 
 def clean(body):
     out = {}
@@ -344,6 +415,15 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, widget_summary())
             if p == "/api/mydevices":
                 return self.send(200, my_devices())
+            if p == "/api/clients":
+                return self.send(200, clients_list())
+            m = re.fullmatch(r"/api/clients/(\d+)/export", p)
+            if m:
+                data = client_export(int(m[1]))
+                if data is None:
+                    return self.send(404, {"error": "Client not found"})
+                return self.send(200, json.dumps(data, indent=2), "application/json",
+                                 {"Content-Disposition": "attachment; filename=client-%s.json" % m[1]})
             if p == "/api/calendar":
                 return self.send(200, dict(SYNC, configured=icloud.CONFIG.exists()))
             if p == "/api/devices":
@@ -421,6 +501,7 @@ class Handler(BaseHTTPRequestHandler):
                 data = clean(dict({"title": "", "kind": "client", "status": "To do"}, **body))
                 data["updated"] = int(time.time())
                 with closing(db()) as c, c:
+                    link_client(c, data)
                     cur = c.execute("INSERT INTO jobs(%s) VALUES(%s)" % (",".join(data), ",".join("?" * len(data))),
                                     list(data.values()))
                 CHANGED.set()
@@ -440,6 +521,28 @@ class Handler(BaseHTTPRequestHandler):
                         c.execute("INSERT INTO devices(%s) VALUES(%s)" % (",".join(data), ",".join("?" * len(data))),
                                   list(data.values()))
                 return self.send(200, {"ok": True})
+            k = re.fullmatch(r"/api/clients/(\d+)(/erase)?", p)
+            if k:
+                cid = int(k[1])
+                if k[2]:
+                    n = erase_client(cid, body.get("mode"))
+                else:
+                    name = str(body.get("name") or "").strip()[:200]
+                    if not name:
+                        raise ValueError("Give the client a name")
+                    with closing(db()) as c, c:
+                        if c.execute("SELECT 1 FROM clients WHERE lower(name)=lower(?) AND id!=?", (name, cid)).fetchone():
+                            raise ValueError("You already have a client with that name")
+                        if not c.execute("SELECT 1 FROM clients WHERE id=?", (cid,)).fetchone():
+                            raise ValueError("Client not found")
+                        c.execute("UPDATE clients SET name=?, contact=?, address=?, notes=? WHERE id=?",
+                                  (name, str(body.get("contact") or "").strip()[:5000], str(body.get("address") or "").strip()[:5000],
+                                   str(body.get("notes") or "").strip()[:5000], cid))
+                        c.execute("UPDATE jobs SET client=?, contact=?, address=? WHERE client_id=?",
+                                  (name, str(body.get("contact") or "").strip()[:5000], str(body.get("address") or "").strip()[:5000], cid))
+                    n = 0
+                CHANGED.set()
+                return self.send(200, {"ok": True, "jobs": n})
             f = re.fullmatch(r"/api/files/(\d+)/delete", p)
             if f:
                 with closing(db()) as c, c:
@@ -479,6 +582,7 @@ class Handler(BaseHTTPRequestHandler):
                     data = clean(body)
                     if "due" in data and data["due"] != row["due"]:
                         data["reminded"] = 0
+                    link_client(c, data)
                 data["updated"] = now
                 c.execute("UPDATE jobs SET %s WHERE id=?" % ",".join(k + "=?" for k in data),
                           list(data.values()) + [jid])

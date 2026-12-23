@@ -58,7 +58,7 @@ section h3{margin-top:0}#manuals,.manuals{max-height:230px;overflow:auto}#manual
 <body>
 <main>
 <header><h1>Jobbench</h1><button class="primary" id="new">+ New job</button><button class="primary" id="newdevice" hidden>+ New device</button></header>
-<nav class="tabs"><button id="tab-jobs" aria-pressed="true">Jobs</button><button id="tab-devices" aria-pressed="false">Devices</button></nav>
+<nav class="tabs"><button id="tab-jobs" aria-pressed="true">Jobs</button><button id="tab-clients" aria-pressed="false">Clients</button><button id="tab-devices" aria-pressed="false">Devices</button></nav>
 <div id="view-jobs">
 <section class="stats" id="stats"></section>
 <div class="bar">
@@ -69,8 +69,29 @@ section h3{margin-top:0}#manuals,.manuals{max-height:230px;overflow:auto}#manual
 <section class="card" id="list"></section>
 <div id="links"><a class="btn small" href="/export.csv">Export spreadsheet</a><a class="btn small" href="/calendar.ics">Calendar file</a><a class="btn small" href="/widget">iPhone widget</a><span class="mute" id="sync"></span></div>
 </div>
+<div id="view-clients" hidden><div id="clientlist"></div></div>
 <div id="view-devices" hidden><div id="devicelist"></div></div>
 </main>
+
+<dialog id="cdlg">
+<form id="cform">
+<div class="dhead"><button type="button" class="small" id="cback">← Back</button><h2>Client</h2></div>
+<div class="grid">
+<label class="wide">Name<input name="name" required></label>
+<label>Email or phone<input name="contact"></label>
+<label>Address<textarea name="address" rows="2"></textarea></label>
+<label class="wide">Notes<textarea name="notes" rows="3"></textarea></label>
+<section class="wide">
+<h3>Their data</h3>
+<p class="mute" id="cinfo" style="margin:0 0 8px"></p>
+<div class="bar"><a class="btn small" id="cexport">Download their data</a><button type="button" class="small" id="cdetails">Erase personal details</button><button type="button" class="small danger" id="call">Delete client and their jobs</button></div>
+<p class="mute" style="margin:0">Erasing personal details removes their name, contact, address and notes but keeps the money side of their jobs for your records. Job notes and attached PDFs are left as they are, so check them yourself.</p>
+</section>
+</div>
+<p id="cerror" class="bad"></p>
+<div class="foot"><button type="button" id="cclose">Cancel</button><button class="primary">Save</button></div>
+</form>
+</dialog>
 
 <dialog id="ddlg">
 <form id="dform">
@@ -152,7 +173,7 @@ section h3{margin-top:0}#manuals,.manuals{max-height:230px;overflow:auto}#manual
 
 <script>
 const $=s=>document.querySelector(s), form=$('#form'), F=form.elements;
-let jobs=[], devices=[], files=[], current=null, baseHours='';
+let jobs=[], devices=[], files=[], clientRows=[], current=null, baseHours='';
 const gbp=p=>new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).format(p/100);
 const today=()=>new Date().toLocaleDateString('en-CA');
 const secs=j=>j.seconds+(j.timer_start?Math.max(0,Math.floor(Date.now()/1000)-j.timer_start):0);
@@ -168,7 +189,7 @@ async function api(path,body){
   return d;
 }
 async function load(){
-  try{[jobs,devices,files]=await Promise.all([api('/api/jobs'),api('/api/mydevices'),api('/api/files')]);render();renderDevices();renderFiles();syncStatus()}
+  try{[jobs,devices,files,clientRows]=await Promise.all([api('/api/jobs'),api('/api/mydevices'),api('/api/files'),api('/api/clients')]);render();renderDevices();renderClients();renderFiles();syncStatus()}
   catch(e){$('#list').replaceChildren(el('div',{className:'empty bad'},"Can't reach your server. Check Tailscale is on."))}
 }
 function render(){
@@ -197,8 +218,7 @@ function render(){
     if(j.timer_start)go.dataset.id=j.id;
     return el('div',{className:'line'},b,go)}));
   if(!rows.length)$('#list').replaceChildren(el('div',{className:'empty'},jobs.length?'No jobs match.':'No jobs yet. Add your first one.'));
-  $('#clients').replaceChildren(...[...new Set(jobs.map(j=>j.client).filter(Boolean))].map(v=>el('option',{value:v})));
-}
+  }
 const couriers={'Royal Mail':n=>'https://www.royalmail.com/track-your-item#/tracking-results/'+n,
   'Evri':n=>'https://www.evri.com/track/parcel/'+n+'/details','DPD':n=>'https://track.dpd.co.uk/search?reference='+n,
   'DHL':n=>'https://www.dhl.com/gb-en/home/tracking.html?tracking-id='+n,'UPS':n=>'https://www.ups.com/track?tracknum='+n,
@@ -362,6 +382,36 @@ function renderDevices(){
   if(!devices.length)$('#devicelist').replaceChildren(el('div',{className:'card empty'},'No devices yet. Add one you own or are working on.'));
   $('#mine').replaceChildren(...devices.map(d=>el('option',{value:d.name})));
 }
+let person=null;
+const cForm=$('#cform'), C=cForm.elements;
+function renderClients(){
+  $('#clients').replaceChildren(...clientRows.map(k=>el('option',{value:k.name})));
+  $('#clientlist').replaceChildren(clientRows.length?el('section',{className:'card'},...clientRows.map(k=>el('div',{className:'line'},
+    el('button',{className:'job dev',onclick:()=>editClient(k)},el('span',{},el('strong',{},k.name),
+      el('span',{className:'mute'},[k.contact,k.jobs+(k.jobs===1?' job':' jobs'),k.owed_pence?gbp(k.owed_pence)+' owed':''].filter(Boolean).join(' · '))))))):
+    el('div',{className:'card empty'},'No clients yet. They appear here when you add a job with a client name.'));
+}
+function editClient(k){
+  person=k;cForm.reset();$('#cerror').textContent='';
+  for(const f of ['name','contact','address','notes'])C[f].value=k[f];
+  $('#cinfo').textContent=k.jobs+(k.jobs===1?' job is':' jobs are')+' linked to this client.';
+  $('#cexport').href='/api/clients/'+k.id+'/export';
+  $('#cdlg').showModal();
+}
+cForm.onsubmit=async e=>{e.preventDefault();
+  try{await api('/api/clients/'+person.id,{name:C.name.value,contact:C.contact.value,address:C.address.value,notes:C.notes.value});$('#cdlg').close();load()}
+  catch(x){$('#cerror').textContent=x.message}};
+$('#cdetails').onclick=async()=>{
+  if(!confirm('Erase the name, contact, address and notes for "'+person.name+'"? Their jobs and money figures are kept. This cannot be undone.'))return;
+  try{await api('/api/clients/'+person.id+'/erase',{mode:'details'});$('#cdlg').close();load()}catch(x){$('#cerror').textContent=x.message}};
+$('#call').onclick=async()=>{
+  if(!confirm('Delete "'+person.name+'" and all '+person.jobs+' of their jobs, including attached PDFs? This cannot be undone.'))return;
+  try{await api('/api/clients/'+person.id+'/erase',{mode:'all'});$('#cdlg').close();load()}catch(x){$('#cerror').textContent=x.message}};
+$('#cclose').onclick=$('#cback').onclick=()=>$('#cdlg').close();
+// Picking an existing client fills in the contact and address you already have for them.
+F.client.addEventListener('change',()=>{
+  const k=clientRows.find(x=>x.name.toLowerCase()===F.client.value.trim().toLowerCase());
+  if(k){if(!F.contact.value)F.contact.value=k.contact;if(!F.address.value)F.address.value=k.address;map()}});
 function editDevice(d){
   device=d||null;dForm.reset();$('#derror').textContent='';
   $('#dheading').textContent=d?'Edit device':'New device';$('#ddelete').hidden=!d;
@@ -405,9 +455,9 @@ function filesPanel(box,input,owner,getId){
 const drawJobFiles=filesPanel($('#jfiles'),$('#jfile'),'job',()=>current&&current.id);
 const drawDevFiles=filesPanel($('#dfiles'),$('#dfile'),'device',()=>device&&device.id);
 function renderFiles(){drawJobFiles();drawDevFiles()}
-function tab(name){for(const t of ['jobs','devices']){$('#view-'+t).hidden=t!==name;$('#tab-'+t).setAttribute('aria-pressed',t===name)}
+function tab(name){for(const t of ['jobs','clients','devices']){$('#view-'+t).hidden=t!==name;$('#tab-'+t).setAttribute('aria-pressed',t===name)}
   $('#new').hidden=name!=='jobs';$('#newdevice').hidden=name!=='devices'}
-$('#tab-jobs').onclick=()=>tab('jobs');$('#tab-devices').onclick=()=>tab('devices');
+$('#tab-jobs').onclick=()=>tab('jobs');$('#tab-clients').onclick=()=>tab('clients');$('#tab-devices').onclick=()=>tab('devices');
 for(const id of ['search','filter','sort'])$('#'+id).oninput=render;
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 load();

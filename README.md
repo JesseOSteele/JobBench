@@ -10,6 +10,7 @@ parts, time and pay, with iFixit manuals and guides pulled in automatically. Fre
 - **Pay:** fixed price or hourly rate. Hourly shows what to expect from your tracked time; fixed shows what it worked out per hour.
 - **Time:** a start/stop timer on every job. Dashboard shows money owed, expected profit and overdue jobs.
 - **Parts:** parts to buy and on the way, with cost, shop links, courier tracking links and expected delivery dates.
+- **Clients:** one record per client, filled in as you add jobs. Edit their details in one place, download everything held on them, or erase their personal details or the client and all their jobs.
 - **Devices:** the things you own or are working on, with an optional link to your iFixit Workbench page.
 - **Manuals:** search iFixit for a device, then view or save its repair guides and manuals for offline use.
 - **Your own PDFs:** attach quotes, invoices or manuals to any job or device.
@@ -57,6 +58,13 @@ Your data is never touched. Things to know:
 ## Your data
 Everything is in `~/.local/share/jobbench` on the server: the database, saved guides and uploaded PDFs.
 Back it up by copying that folder.
+
+## Client data and privacy
+Jobbench stores names, contact details and addresses, which is personal data. It stays on your own server and never goes to GitHub.
+If you keep other people's details for paid work, UK GDPR applies to you. This is not legal advice, but in short:
+keep only what you need, delete it when you no longer need it (HMRC expects business records for at least five years), keep the server
+private and its disk encrypted, and be able to give someone their data or delete it on request. The Clients tab has buttons for both.
+The ICO has a short online check for whether you need to register. If you use the Apple Calendar sync, job addresses are also stored in your iCloud calendar.
 
 ## About iFixit
 Manuals and guides come from iFixit's public API and are licensed for non-commercial use. Personal projects are fine.
