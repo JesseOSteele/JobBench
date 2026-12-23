@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Jobbench</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg">
+<link rel="apple-touch-icon" href="/icon-512.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{--bg:#f5f5f7;--card:#fff;--ink:#1d1d1f;--mute:#6e6e73;--line:#e3e3e8;--accent:#0a6cff;--bad:#c4321f;--good:#17803d;--warn:#9a5b00}
+@media(prefers-color-scheme:dark){:root{--bg:#151518;--card:#212126;--ink:#f2f2f4;--mute:#a0a0a8;--line:#33333b;--accent:#4c94ff;--bad:#ff7b6b;--good:#5fd087;--warn:#f0b34a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,"Inter","Noto Sans",system-ui,sans-serif}
+main{max-width:1040px;margin:auto;padding:max(24px,env(safe-area-inset-top)) 16px 60px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:28px;margin:0;letter-spacing:-.02em}h2{font-size:17px;margin:0}h3{font-size:14px;margin:18px 0 6px}
+button,.btn{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 14px;cursor:pointer;text-decoration:none;display:inline-block}
+.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.small{padding:4px 10px;font-size:13px}.danger{color:var(--bad)}
+input,select,textarea{font:inherit;width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:20px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px}
+.stat{padding:14px 16px}.stat b{display:block;font-size:24px;letter-spacing:-.02em}.stat span,.mute{color:var(--mute);font-size:13px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.bar input{flex:1;min-width:180px;background:var(--card)}.bar select{width:auto;background:var(--card)}
+.job{display:grid;grid-template-columns:minmax(0,1fr) 140px 110px 160px;gap:12px;align-items:center;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:13px 16px}
+.line{display:flex;align-items:center;border-bottom:1px solid var(--line)}.line:last-child{border:0}.line:hover{background:var(--bg)}
+.line .job{flex:1;min-width:0;border:0}.line .go{flex:none;margin-right:12px;min-width:92px;font-variant-numeric:tabular-nums}
+.go.on{background:var(--bad);border-color:var(--bad);color:#fff}
+.job strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pill{font-size:12px;border-radius:99px;padding:3px 10px;border:1px solid var(--line);justify-self:start;white-space:nowrap}
+.money{text-align:right;font-variant-numeric:tabular-nums}
+.bad{color:var(--bad)!important}.good{color:var(--good)!important}.warn{color:var(--warn)!important}
+.empty{padding:40px;text-align:center;color:var(--mute)}
+dialog{border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);width:min(720px,calc(100vw - 20px));max-height:92vh;padding:20px}
+dialog::backdrop{background:#0007}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+label{font-size:13px;color:var(--mute);display:block}label>*{margin-top:4px;color:var(--ink);font-size:15px}
+.wide{grid-column:1/-1}
+section h3{margin-top:0}#manuals,.manuals{max-height:230px;overflow:auto}#manuals h3,.manuals h3{margin-top:8px}
+.tabs{display:flex;gap:6px;margin-top:14px}.tabs [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}#view-devices h3{margin:20px 0 8px}
+.line .dev{display:block}.line .acts{display:flex;gap:6px;margin-right:12px}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
+.row>span{min-width:0}.row>div{display:flex;gap:6px;flex-shrink:0}
+.part{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px}
+.part .p3{grid-column:span 3}.part .p2{grid-column:span 2}.part .acts{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+@media(max-width:640px){.part .p2,.part .p3{grid-column:span 6}}
+.dhead{display:flex;align-items:center;gap:12px;position:sticky;top:-20px;z-index:2;background:var(--card);margin:-20px -20px 0;padding:14px 20px}
+.foot{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:18px}
+#error{color:var(--bad);margin:8px 0 0}
+#links{margin-top:16px;display:flex;gap:8px;flex-wrap:wrap}
+[hidden]{display:none!important}
+@media(max-width:640px){.stats{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}.job{grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Jobbench</h1><button class="primary" id="new">+ New job</button><button class="primary" id="newdevice" hidden>+ New device</button></header>
+<nav class="tabs"><button id="tab-jobs" aria-pressed="true">Jobs</button><button id="tab-devices" aria-pressed="false">Devices</button></nav>
+<div id="view-jobs">
+<section class="stats" id="stats"></section>
+<div class="bar">
+<input id="search" type="search" placeholder="Search jobs, clients, devices" aria-label="Search">
+<select id="filter" aria-label="Show"><option value="open">Open jobs</option><option value="unpaid">Unpaid</option><option value="Done">Done</option><option value="all">All jobs</option></select>
+<select id="sort" aria-label="Sort"><option value="due">Sort by deadline</option><option value="new">Newest first</option><option value="pay">Highest pay</option></select>
+</div>
+<section class="card" id="list"></section>
+<div id="links"><a class="btn small" href="/export.csv">Export spreadsheet</a><a class="btn small" href="/calendar.ics">Calendar file</a><a class="btn small" href="/widget">iPhone widget</a><span class="mute" id="sync"></span></div>
+</div>
+<div id="view-devices" hidden><div id="devicelist"></div></div>
+</main>
+
+<dialog id="ddlg">
+<form id="dform">
+<div class="dhead"><button type="button" class="small" id="dback">← Back</button><h2 id="dheading">New device</h2></div>
+<div class="grid">
+<label class="wide">Device<input name="name" required autocomplete="off" placeholder="Steam Deck, iPhone 12, MacBook Air…"></label>
+<label>I am<select name="status"><option>Working on</option><option>Just own</option></select></label>
+<label>iFixit Workbench link<input name="workbench" type="url" placeholder="https://www.ifixit.com/go/workbench/…"></label>
+<div class="wide"><a class="btn small" id="wbopen" target="_blank" rel="noopener">Open in Workbench</a></div>
+<section class="wide">
+<h3>Manuals and guides</h3>
+<div class="bar"><select id="dmatch" aria-label="Matched iFixit device" hidden></select><button type="button" class="small" id="dfind">Find manuals</button></div>
+<div id="dmanuals" class="mute manuals">Type a device to search iFixit.</div>
+</section>
+<section class="wide">
+<h3>Your PDFs</h3>
+<div id="dfiles"></div>
+<label class="btn small">+ Add PDF<input type="file" id="dfile" accept="application/pdf,.pdf" multiple hidden></label>
+</section>
+<label class="wide">Notes<textarea name="notes" rows="3"></textarea></label>
+</div>
+<p id="derror" class="bad"></p>
+<div class="foot">
+<button type="button" class="danger" id="ddelete" style="margin-right:auto">Delete</button>
+<button type="button" id="dclose">Cancel</button>
+<button class="primary">Save</button>
+</div>
+</form>
+</dialog>
+
+<dialog id="dlg">
+<form id="form">
+<div class="dhead"><button type="button" class="small" id="back">← Back</button><h2 id="heading">New job</h2></div>
+<div class="grid">
+<label class="wide">Job name<input name="title" required placeholder="Screen replacement"></label>
+<label>Type<select name="kind"><option value="client">Paid client job</option><option value="favour">Favour (no charge)</option><option value="personal">Personal project</option></select></label>
+<label>Status<select name="status"><option>To do</option><option>In progress</option><option>Waiting for parts</option><option>Done</option></select></label>
+<label class="who">Client or friend<input name="client" list="clients"></label>
+<label class="who">Email or phone<input name="contact"></label>
+<label class="wide who">Address<textarea name="address" rows="2"></textarea></label>
+<div class="wide who"><a class="btn small" id="map" target="_blank" rel="noopener">Open in Apple Maps</a></div>
+<label class="wide">Device<input name="device" list="mine" autocomplete="off" placeholder="iPhone 12, Steam Deck, MacBook Air…"></label>
+<section class="wide">
+<h3>Manuals and guides</h3>
+<div class="bar"><select id="match" aria-label="Matched iFixit device" hidden></select><button type="button" class="small" id="find">Find manuals</button></div>
+<div id="manuals" class="mute">Type a device to search iFixit.</div>
+</section>
+<section class="wide">
+<h3>Parts</h3>
+<div id="parts"></div>
+<button type="button" class="small" id="addpart">+ Add part</button>
+</section>
+<section class="wide">
+<h3>Your PDFs</h3>
+<p class="mute" style="margin:0 0 6px">Quotes, invoices, manuals or notes, from Claude or anywhere else.</p>
+<div id="jfiles"></div>
+<label class="btn small">+ Add PDF<input type="file" id="jfile" accept="application/pdf,.pdf" multiple hidden></label>
+</section>
+<label class="client">Pay type<select name="pay_mode"><option value="fixed">Fixed price</option><option value="hourly">Hourly rate</option></select></label>
+<label class="client fixed">Expected pay (£)<input name="pay" type="number" min="0" step="0.01" inputmode="decimal"></label>
+<label class="client hourly">Rate (£ per hour)<input name="rate" type="number" min="0" step="0.01" inputmode="decimal"></label>
+<p class="wide client mute" id="ratenote" style="margin:0"></p>
+<label>Parts cost (£)<input name="parts" type="number" min="0" step="0.01" inputmode="decimal"></label>
+<label>Deadline<input name="due" type="date"></label>
+<label>Hours spent<input name="hours" type="number" min="0" step="0.01" inputmode="decimal"></label>
+<label class="client">Payment<select name="paid"><option value="0">Not paid</option><option value="1">Paid</option></select></label>
+<label class="wide">Notes<textarea name="notes" rows="3"></textarea></label>
+</div>
+<p id="error"></p>
+<div class="foot">
+<button type="button" class="danger" id="delete" style="margin-right:auto">Delete</button>
+<button type="button" id="timer">Start timer</button>
+<button type="button" id="close">Cancel</button>
+<button class="primary">Save</button>
+</div>
+</form>
+</dialog>
+<datalist id="clients"></datalist><datalist id="mine"></datalist>
+
+<script>
+const $=s=>document.querySelector(s), form=$('#form'), F=form.elements;
+let jobs=[], devices=[], files=[], current=null, baseHours='';
+const gbp=p=>new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).format(p/100);
+const today=()=>new Date().toLocaleDateString('en-CA');
+const secs=j=>j.seconds+(j.timer_start?Math.max(0,Math.floor(Date.now()/1000)-j.timer_start):0);
+function rateText(j){const h=secs(j)/3600;
+  if(j.pay_mode==='hourly')return j.rate_pence?' · '+gbp(j.rate_pence)+'/h':'';
+  return h>=0.1&&j.pay_pence?' · '+gbp(Math.round(j.pay_pence/h))+'/h':''}
+const clock=n=>[n/3600,n/60%60,n%60].map(x=>String(Math.floor(x)).padStart(2,'0')).join(':');
+function el(tag,props={},...kids){const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e}
+async function api(path,body){
+  const r=await fetch(path,body===undefined?{}:{method:'POST',headers:{'X-Jobbench':'1','Content-Type':'application/json'},body:JSON.stringify(body)});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.error||'Something went wrong');
+  return d;
+}
+async function load(){
+  try{[jobs,devices,files]=await Promise.all([api('/api/jobs'),api('/api/mydevices'),api('/api/files')]);render();renderDevices();renderFiles();syncStatus()}
+  catch(e){$('#list').replaceChildren(el('div',{className:'empty bad'},"Can't reach your server. Check Tailscale is on."))}
+}
+function render(){
+  const open=jobs.filter(j=>j.status!=='Done');
+  const owed=jobs.filter(j=>j.kind==='client'&&!j.paid&&j.status==='Done').reduce((a,j)=>a+j.pay_pence,0);
+  const profit=open.filter(j=>j.kind==='client').reduce((a,j)=>a+j.pay_pence-j.parts_pence,0);
+  const late=open.filter(j=>j.due&&j.due<today()).length;
+  $('#stats').replaceChildren(...[['Open jobs',open.length,late?late+' overdue':'Nothing overdue',late?'bad':''],
+    ['Owed to you',gbp(owed),'Finished, not paid'],['Expected profit',gbp(profit),'Open client jobs, after parts'],
+    ['Time logged',(jobs.reduce((a,j)=>a+secs(j),0)/3600).toFixed(1)+' h','All jobs']]
+    .map(([a,b,c,d])=>el('div',{className:'card stat'},el('span',{},a),el('b',{},String(b)),el('span',{className:d||''},c))));
+  const q=$('#search').value.toLowerCase(), f=$('#filter').value, s=$('#sort').value;
+  const rows=jobs.filter(j=>(f==='all'||(f==='open'&&j.status!=='Done')||(f==='Done'&&j.status==='Done')||(f==='unpaid'&&j.kind==='client'&&!j.paid))
+    &&[j.title,j.client,j.device,j.notes].join(' ').toLowerCase().includes(q))
+    .sort((a,b)=>s==='pay'?b.pay_pence-a.pay_pence:s==='due'?(a.due||'9999').localeCompare(b.due||'9999'):b.id-a.id);
+  $('#list').replaceChildren(...rows.map(j=>{
+    const overdue=j.due&&j.due<today()&&j.status!=='Done';
+    const b=el('button',{className:'job',onclick:()=>edit(j)},
+      el('span',{},el('strong',{},j.title),el('span',{className:'mute'},[j.kind==='personal'?'Personal project':j.kind==='favour'?'Favour'+(j.client?' for '+j.client:''):j.client||'No client',j.device,
+        j.parts.some(p=>p.status==='To buy')&&'Parts to buy',j.parts.some(p=>p.status==='Ordered')&&'Parcel on the way'].filter(Boolean).join(' · '))),
+      el('span',{className:'pill '+(j.status==='Done'?'good':j.status==='Waiting for parts'?'warn':'')},j.status),
+      el('span',{className:overdue?'bad':'mute'},j.due?new Date(j.due+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'No deadline'),
+      el('span',{className:'money'},j.kind==='client'?gbp(j.pay_pence):j.kind==='favour'?'Favour':'Personal',el('div',{className:j.paid?'good':'mute'},j.kind==='client'?(j.paid?'Paid':'Unpaid')+rateText(j):'')));
+    const go=el('button',{type:'button',className:'small go'+(j.timer_start?' on':''),onclick:async()=>{go.disabled=true;
+      try{await api('/api/jobs/'+j.id+'/timer',{})}catch(e){alert(e.message)}load()}},j.timer_start?'■ '+clock(secs(j)):'▶ Start');
+    if(j.timer_start)go.dataset.id=j.id;
+    return el('div',{className:'line'},b,go)}));
+  if(!rows.length)$('#list').replaceChildren(el('div',{className:'empty'},jobs.length?'No jobs match.':'No jobs yet. Add your first one.'));
+  $('#clients').replaceChildren(...[...new Set(jobs.map(j=>j.client).filter(Boolean))].map(v=>el('option',{value:v})));
+}
+const couriers={'Royal Mail':n=>'https://www.royalmail.com/track-your-item#/tracking-results/'+n,
+  'Evri':n=>'https://www.evri.com/track/parcel/'+n+'/details','DPD':n=>'https://track.dpd.co.uk/search?reference='+n,
+  'DHL':n=>'https://www.dhl.com/gb-en/home/tracking.html?tracking-id='+n,'UPS':n=>'https://www.ups.com/track?tracknum='+n,
+  'Other':n=>'https://t.17track.net/en#nums='+n};
+function partRow(p={}){
+  const row=el('div',{className:'part'}), acts=el('div',{className:'acts'});
+  const field=(label,key,cls,props={})=>{const i=el(props.options?'select':'input');i.dataset.k=key;
+    if(props.options)i.append(...props.options.map(o=>el('option',{value:o},o||'Choose…')));else Object.assign(i,props);
+    i.value=p[key]??(props.options?props.options[0]:'');row.append(el('label',{className:cls},label,i));return i};
+  const name=field('Part','name','p3',{required:true,placeholder:'Battery'});
+  field('Status','status','p3',{options:['To buy','Ordered','Delivered']});
+  field('Quantity','qty','p2',{type:'number',min:1,step:1}).value=p.qty||1;
+  field('Price each (£)','cost','p2',{type:'number',min:0,step:'0.01'}).value=p.cost_pence?(p.cost_pence/100).toFixed(2):'';
+  field('Expected delivery','expected','p2',{type:'date'});
+  field('Shop link','link','p2',{type:'url',placeholder:'https://'});
+  field('Courier','courier','p2',{options:['',...Object.keys(couriers)]});
+  field('Tracking number','tracking','p2');
+  const open=url=>window.open(url,'_blank','noopener');
+  const act=(text,fn)=>acts.append(el('button',{type:'button',className:'small',onclick:fn},text));
+  const query=()=>encodeURIComponent((F.device.value+' '+name.value).trim());
+  act('Search eBay',()=>open('https://www.ebay.co.uk/sch/i.html?_nkw='+query()));
+  act('Search Amazon',()=>open('https://www.amazon.co.uk/s?k='+query()));
+  act('Search iFixit',()=>open('https://www.ifixit.com/Search?query='+query()));
+  act('Open shop link',()=>{const u=row.querySelector('[data-k=link]').value;if(/^https?:\/\//i.test(u))open(u)});
+  act('Track parcel',()=>{const n=row.querySelector('[data-k=tracking]').value.trim(),c=row.querySelector('[data-k=courier]').value;
+    if(n)open((couriers[c]||couriers.Other)(encodeURIComponent(n)))});
+  acts.append(el('button',{type:'button',className:'small danger',onclick:()=>{row.remove();if(!$('#parts').children.length)F.parts.value='';total()}},'Remove'));
+  row.append(acts);row.oninput=total;$('#parts').append(row);
+}
+function readParts(){return [...$('#parts').children].map(r=>{const o={};r.querySelectorAll('[data-k]').forEach(i=>o[i.dataset.k]=i.value);
+  o.cost_pence=Math.round(parseFloat(o.cost||0)*100);o.qty=parseInt(o.qty||1,10);delete o.cost;return o})}
+function total(){const p=readParts();F.parts.disabled=p.length>0;
+  if(p.length)F.parts.value=(p.reduce((a,x)=>a+x.qty*x.cost_pence,0)/100).toFixed(2)}
+$('#addpart').onclick=()=>{partRow();total()};
+async function syncStatus(){
+  try{const c=await api('/api/calendar');$('#sync').textContent=!c.configured?'Apple Calendar not connected':c.error?'Calendar sync problem: '+c.error:c.last?'Apple Calendar synced':'Apple Calendar connecting…'}catch(e){}
+}
+function rateNote(){
+  const n=$('#ratenote');
+  const h=current&&current.timer_start?secs(current)/3600:parseFloat(F.hours.value||0);
+  const fmt=h.toFixed(2)+' h';
+  if(F.pay_mode.value==='hourly'){
+    const r=parseFloat(F.rate.value||0), per=gbp(Math.round(r*100))+'/h';
+    n.textContent=!r?'Enter your hourly rate.':h?'At '+per+' for '+fmt+' you can expect '+gbp(Math.round(r*h*100))+'.':'Start the timer and your pay builds up at '+per+'.';
+  }else{
+    const p=parseFloat(F.pay.value||0);
+    n.textContent=p&&h>=0.1?'That works out at '+gbp(Math.round(p/h*100))+'/h over '+fmt+'.':p?'Log some time to see what that works out per hour.':'';
+  }
+}
+function kind(){const k=F.kind.value;document.querySelectorAll('.who').forEach(e=>e.hidden=k==='personal');
+  document.querySelectorAll('.client').forEach(e=>e.hidden=k!=='client');
+  const m=F.pay_mode.value;
+  document.querySelectorAll('.fixed').forEach(e=>e.hidden=k!=='client'||m!=='fixed');
+  document.querySelectorAll('.hourly').forEach(e=>e.hidden=k!=='client'||m!=='hourly');
+  map();rateNote()}
+function map(){const a=F.address.value.trim(), m=$('#map');m.hidden=!a;m.href='https://maps.apple.com/?q='+encodeURIComponent(a)}
+setInterval(()=>document.querySelectorAll('.go[data-id]').forEach(b=>{const j=jobs.find(x=>x.id==b.dataset.id);if(j)b.textContent='■ '+clock(secs(j))}),1000);
+function edit(j){
+  current=j&&j.id?j:null;form.reset();
+  $('#heading').textContent=current?'Edit job':'New job';$('#error').textContent='';
+  if(current){for(const k of ['title','kind','status','client','contact','address','device','due','notes'])F[k].value=j[k];
+    F.pay.value=j.pay_pence?(j.pay_pence/100).toFixed(2):'';F.pay_mode.value=j.pay_mode||'fixed';F.rate.value=j.rate_pence?(j.rate_pence/100).toFixed(2):'';F.parts.value=j.parts_pence?(j.parts_pence/100).toFixed(2):'';F.paid.value=j.paid}
+  $('#parts').replaceChildren();(current?j.parts:[]).forEach(partRow);total();
+  baseHours=current&&secs(j)?(secs(j)/3600).toFixed(2):'';F.hours.value=baseHours;
+  $('#delete').hidden=!current;
+  $('#timer').textContent=!current?'Save and start timer':j.timer_start?'Stop timer':'Start timer';
+  F.hours.disabled=!!(current&&j.timer_start);
+  if(j&&!current){F.device.value=j.device;F.title.value=''}
+  kind();$('#dlg').showModal();renderFiles();
+  jobManuals.reset(j?j.ifixit_title:'');
+}
+function manualsPanel(input,match,box,button){
+let asked=0, chosen='';
+async function find(){
+  const name=input.value.trim(), n=++asked;
+  if(!name){chosen='';match.hidden=true;box.textContent='Type a device to search iFixit.';return}
+  box.textContent='Searching iFixit…';
+  try{
+    let found=await api('/api/devices?q='+encodeURIComponent(name));
+    if(n!==asked)return;
+    if(chosen&&!found.includes(chosen))found.unshift(chosen);
+    if(!found.length){match.hidden=true;box.textContent='iFixit has no device by that name. Try the model name, such as "iPhone 12".';return}
+    if(!chosen)chosen=found.find(t=>t.toLowerCase()===name.toLowerCase())||found[0];
+    match.replaceChildren(...found.map(t=>el('option',{value:t,selected:t===chosen},t)));match.hidden=false;
+    await show(n);
+  }catch(e){if(n===asked)box.textContent="Couldn't reach iFixit just now. Press Find manuals to retry."}
+}
+async function show(n){
+  box.textContent='Loading guides…';
+  const d=await api('/api/manuals?device='+encodeURIComponent(chosen));
+  if(n!==asked)return;
+  const link=(text,href)=>el('a',{className:'btn small',href,target:'_blank',rel:'noopener'},text);
+  const out=[];
+  if(d.documents.length){out.push(el('h3',{},'Manuals and documents'));
+    for(const m of d.documents)out.push(el('div',{className:'row'},el('span',{},m.title+(m.pages?' ('+m.pages+' pages)':'')),el('div',{},link('View',m.url),link('Download',m.download))))}
+  if(d.guides.length){out.push(el('h3',{},'Repair guides'));
+    for(const g of d.guides){
+      const actions=el('div');
+      const saved=()=>actions.replaceChildren(link('Saved copy','/guides/'+g.id+'.html'),link('Download','/guides/'+g.id+'.html?download=1'));
+      if(g.saved)saved();else{
+        const save=el('button',{type:'button',className:'small',onclick:async()=>{save.disabled=true;save.textContent='Saving…';
+          try{await api('/api/guides/'+g.id,{});saved()}catch(e){save.disabled=false;save.textContent='Retry'}}},'Download');
+        actions.append(...(g.url.startsWith('https://')?[link('View',g.url)]:[]),save)}
+      out.push(el('div',{className:'row'},el('span',{},g.title,el('div',{className:'mute'},g.difficulty)),actions))}}
+  if(!out.length)out.push(el('p',{},'No guides listed for this device yet.'));
+  out.push(el('p',{},el('a',{href:d.page,target:'_blank',rel:'noopener',textContent:'Open the iFixit device page'})));
+  box.replaceChildren(...out);
+}
+button.onclick=find;
+match.onchange=()=>{chosen=match.value;show(++asked).catch(()=>box.textContent="Couldn't load that device.")};
+input.addEventListener('input',()=>{chosen=''});
+input.addEventListener('change',find);
+return {find,get chosen(){return chosen},
+  reset(title){asked++;chosen=title||'';match.hidden=true;box.textContent='Type a device to search iFixit.';if(input.value)find()}};
+}
+function payload(){
+  const pence=v=>Math.round(parseFloat(v||0)*100);
+  const b={title:F.title.value,kind:F.kind.value,status:F.status.value,client:F.client.value,contact:F.contact.value,address:F.address.value,device:F.device.value,
+    ifixit_title:F.device.value.trim()?jobManuals.chosen:'',due:F.due.value,notes:F.notes.value,pay_pence:pence(F.pay.value),pay_mode:F.pay_mode.value,rate_pence:pence(F.rate.value),parts_pence:pence(F.parts.value),parts:readParts(),paid:Number(F.paid.value)};
+  if(b.kind==='personal')b.client=b.contact=b.address='';
+  if(b.kind!=='client')b.pay_pence=b.paid=b.rate_pence=0;
+  if(b.kind==='client'&&b.pay_mode==='hourly')delete b.pay_pence;
+  if(F.hours.value!==baseHours)b.seconds=Math.round(parseFloat(F.hours.value||0)*3600);
+  return b;
+}
+async function submit(then){
+  if(!form.reportValidity())return;
+  try{
+    let id=current&&current.id;
+    if(id)await api('/api/jobs/'+id,payload());else id=(await api('/api/jobs',payload())).id;
+    if(then)await api('/api/jobs/'+id+then,{});
+    $('#dlg').close();load();
+  }catch(e){$('#error').textContent=e.message}
+}
+form.onsubmit=e=>{e.preventDefault();submit()};
+$('#timer').onclick=()=>submit('/timer');
+$('#delete').onclick=async()=>{if(confirm('Delete "'+current.title+'"?')){await api('/api/jobs/'+current.id+'/delete',{});$('#dlg').close();load()}};
+$('#new').onclick=()=>edit();
+$('#close').onclick=()=>$('#dlg').close();
+$('#back').onclick=()=>$('#dlg').close();
+F.kind.onchange=kind;F.address.oninput=map;F.pay_mode.onchange=kind;
+for(const x of ['pay','rate','hours'])F[x].addEventListener('input',rateNote);
+// A saved device brings its matched iFixit model with it (runs before the panel searches).
+F.device.addEventListener('change',()=>{const d=devices.find(x=>x.name===F.device.value);if(d&&d.ifixit_title){jobManuals.reset(d.ifixit_title)}});
+const jobManuals=manualsPanel(F.device,$('#match'),$('#manuals'),$('#find'));
+const dForm=$('#dform'), D=dForm.elements;
+const devManuals=manualsPanel(D.name,$('#dmatch'),$('#dmanuals'),$('#dfind'));
+let device=null;
+function renderDevices(){
+  const link=(text,href)=>el('a',{className:'btn small',href,target:'_blank',rel:'noopener'},text);
+  $('#devicelist').replaceChildren(...['Working on','Just own'].flatMap(group=>{
+    const rows=devices.filter(d=>d.status===group);
+    if(!rows.length)return [];
+    return [el('h3',{},group),el('section',{className:'card'},...rows.map(d=>{
+      const open=jobs.filter(j=>j.status!=='Done'&&j.device.toLowerCase()===d.name.toLowerCase()).length;
+      const info=el('button',{className:'job dev',onclick:()=>editDevice(d)},el('span',{},el('strong',{},d.name),
+        el('span',{className:'mute'},[open&&open+(open>1?' open jobs':' open job'),d.notes].filter(Boolean).join(' · ')||'No open jobs')));
+      const acts=el('div',{className:'acts'},el('button',{className:'small',onclick:()=>edit({device:d.name,ifixit_title:d.ifixit_title,kind:'personal'})},'+ Job'));
+      if(d.workbench)acts.prepend(link('Workbench',d.workbench));
+      return el('div',{className:'line'},info,acts)}))]}));
+  if(!devices.length)$('#devicelist').replaceChildren(el('div',{className:'card empty'},'No devices yet. Add one you own or are working on.'));
+  $('#mine').replaceChildren(...devices.map(d=>el('option',{value:d.name})));
+}
+function editDevice(d){
+  device=d||null;dForm.reset();$('#derror').textContent='';
+  $('#dheading').textContent=d?'Edit device':'New device';$('#ddelete').hidden=!d;
+  if(d)for(const k of ['name','status','workbench','notes'])D[k].value=d[k];
+  wb();$('#ddlg').showModal();renderFiles();devManuals.reset(d?d.ifixit_title:'');
+}
+function wb(){const v=D.workbench.value.trim(), a=$('#wbopen');a.hidden=!v.startsWith('https://');a.href=v}
+D.workbench.oninput=wb;
+dForm.onsubmit=async e=>{e.preventDefault();
+  const b={name:D.name.value,status:D.status.value,workbench:D.workbench.value,notes:D.notes.value,ifixit_title:D.name.value.trim()?devManuals.chosen:''};
+  try{await api('/api/mydevices'+(device?'/'+device.id:''),b);$('#ddlg').close();load()}catch(x){$('#derror').textContent=x.message}};
+$('#ddelete').onclick=async()=>{if(confirm('Delete "'+device.name+'"? Its jobs are kept.')){await api('/api/mydevices/'+device.id+'/delete',{});$('#ddlg').close();load()}};
+$('#dclose').onclick=()=>$('#ddlg').close();
+$('#dback').onclick=()=>$('#ddlg').close();
+$('#newdevice').onclick=()=>editDevice();
+function filesPanel(box,input,owner,getId){
+  const link=(text,href,download)=>{const p={className:'btn small',href:href+(download?'?download=1':''),rel:'noopener'};if(!download)p.target='_blank';return el('a',p,text)};
+  function draw(){
+    const id=getId();
+    if(!id){input.disabled=true;box.replaceChildren(el('p',{className:'mute'},'Save first, then add your PDFs here.'));return}
+    input.disabled=false;
+    const mine=files.filter(f=>f.owner===owner&&f.owner_id===id);
+    box.replaceChildren(...(mine.length?mine.map(f=>el('div',{className:'row'},
+      el('span',{},f.name,el('div',{className:'mute'},(f.size<1048576?Math.max(1,Math.round(f.size/1024))+' KB':(f.size/1048576).toFixed(1)+' MB'))),
+      el('div',{},link('View','/files/'+f.id),link('Download','/files/'+f.id,true),
+        el('button',{type:'button',className:'small danger',onclick:async()=>{if(confirm('Remove "'+f.name+'"?')){await api('/api/files/'+f.id+'/delete',{});await load()}}},'Remove')))):[el('p',{className:'mute'},'No PDFs yet.')]));
+  }
+  input.onchange=async()=>{
+    const id=getId(), problems=[];
+    for(const f of input.files){
+      try{
+        const r=await fetch('/api/files?owner='+owner+'&id='+id+'&name='+encodeURIComponent(f.name),{method:'POST',headers:{'X-Jobbench':'1','Content-Type':'application/pdf'},body:f});
+        if(!r.ok)problems.push(f.name+': '+((await r.json().catch(()=>({}))).error||'failed'));
+      }catch(e){problems.push(f.name+': upload failed')}
+    }
+    input.value='';await load();
+    if(problems.length)alert(problems.join('\n'));
+  };
+  return draw;
+}
+const drawJobFiles=filesPanel($('#jfiles'),$('#jfile'),'job',()=>current&&current.id);
+const drawDevFiles=filesPanel($('#dfiles'),$('#dfile'),'device',()=>device&&device.id);
+function renderFiles(){drawJobFiles();drawDevFiles()}
+function tab(name){for(const t of ['jobs','devices']){$('#view-'+t).hidden=t!==name;$('#tab-'+t).setAttribute('aria-pressed',t===name)}
+  $('#new').hidden=name!=='jobs';$('#newdevice').hidden=name!=='devices'}
+$('#tab-jobs').onclick=()=>tab('jobs');$('#tab-devices').onclick=()=>tab('devices');
+for(const id of ['search','filter','sort'])$('#'+id).oninput=render;
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+load();
+</script>
+</body>
+</html>
