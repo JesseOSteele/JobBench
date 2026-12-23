@@ -3,3 +3,4 @@ __pycache__/
 *.key
 *.pem
 icloud.json
+app/static/icon-512.png
