@@ -1,4 +1,4 @@
-# Jobbench
+# JobBench
 
 A small, self-hosted job tracker for people who fix and make things. Track jobs, clients, devices,
 parts, time and pay, with iFixit manuals and guides pulled in automatically. Free software under the GPL-3.0.
@@ -22,7 +22,7 @@ It is a single Python file using only the standard library, with a SQLite databa
 
 ## Requirements
 - A Linux server with Python 3.8+ and systemd (a free-tier cloud VM or a Raspberry Pi is plenty).
-- [Tailscale](https://tailscale.com) is recommended so it stays private. Jobbench has no login of its own:
+- [Tailscale](https://tailscale.com) is recommended so it stays private. JobBench has no login of its own:
   **anyone who can reach it can read and change your data.** Don't expose it to the open internet.
 
 ## Install
@@ -43,14 +43,14 @@ Create an iCloud calendar called **Jobs**, make an app-specific password at acco
 
     python3 ~/jobbench/setup_icloud.py
 
-Sync is one way, from Jobbench to Calendar. The password is stored in `~/.config/jobbench/icloud.json`
+Sync is one way, from JobBench to Calendar. The password is stored in `~/.config/jobbench/icloud.json`
 (readable only by you). Delete that file to disconnect.
 
 ## Updates
 `install-server.sh` also sets up a timer that checks this repository every five minutes. If there is a newer
 commit it downloads it, checks it compiles, installs it, and rolls back automatically if the app doesn't start.
 Your data is never touched. Things to know:
-- The server will run whatever is on the `main` branch of the repository it follows. If you fork Jobbench,
+- The server will run whatever is on the `main` branch of the repository it follows. If you fork JobBench,
   install with `JOBBENCH_REPO=you/jobbench bash install-server.sh`, and use two-factor authentication on your GitHub account.
 - To turn automatic updates off, install with `JOBBENCH_AUTOUPDATE=no`, or run `sudo systemctl disable --now jobbench-update.timer`.
 - Check on it with `systemctl status jobbench-update.timer` and `journalctl -u jobbench-update`.
@@ -60,7 +60,7 @@ Everything is in `~/.local/share/jobbench` on the server: the database, saved gu
 Back it up by copying that folder.
 
 ## Client data and privacy
-Jobbench stores names, contact details and addresses, which is personal data. It stays on your own server and never goes to GitHub.
+JobBench stores names, contact details and addresses, which is personal data. It stays on your own server and never goes to GitHub.
 If you keep other people's details for paid work, UK GDPR applies to you. This is not legal advice, but in short:
 keep only what you need, delete it when you no longer need it (HMRC expects business records for at least five years), keep the server
 private and its disk encrypted, and be able to give someone their data or delete it on request. The Clients tab has buttons for both.
@@ -68,12 +68,12 @@ The ICO has a short online check for whether you need to register. If you use th
 
 ## About iFixit
 Manuals and guides come from iFixit's public API and are licensed for non-commercial use. Personal projects are fine.
-For paid client work, check with iFixit (api@ifixit.com) before relying on it. Jobbench isn't affiliated with iFixit.
+For paid client work, check with iFixit (api@ifixit.com) before relying on it. JobBench isn't affiliated with iFixit.
 
 ## Contributing
 Issues and pull requests are welcome. Keep the app dependency-free and the front end build-free.
 
 ## Licence
-Copyright (C) 2026 Jesse Steele. Jobbench is free software: you can redistribute it and/or modify it under the terms of the
+Copyright (C) 2026 Jesse Steele. JobBench is free software: you can redistribute it and/or modify it under the terms of the
 GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or
 (at your option) any later version. See [LICENSE](LICENSE).

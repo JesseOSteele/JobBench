@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Jobbench: a small job tracker. Standard library only, Python 3.8+."""
-import base64, csv, datetime as dt, hashlib, html, io, json, os, re, sqlite3, threading, time, urllib.parse, urllib.request
+"""JobBench: a small job tracker. Standard library only, Python 3.8+."""
+import base64, csv, datetime as dt, hashlib, html, io, json, os, re, sqlite3, tempfile, threading, time, urllib.parse, urllib.request, zipfile
 from contextlib import closing
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -13,9 +13,12 @@ STATIC = ROOT / "static"
 DATA = Path(os.environ.get("JOBBENCH_DATA", str(Path.home() / ".local/share/jobbench")))
 GUIDES = DATA / "guides"
 FILES = DATA / "files"
+VERSION = "1.0.0"
 MAX_UPLOAD = 25_000_000
+MAX_RESTORE = 300_000_000
+RESTORE_LOCK = threading.Lock()
 IFIXIT = os.environ.get("IFIXIT_API", "https://www.ifixit.com/api/2.0")
-UA = "Jobbench/1.0 (personal job tracker)"
+UA = "JobBench/1.0 (personal job tracker)"
 
 TEXT = ["title", "kind", "client", "contact", "device", "ifixit_title", "status", "due", "notes", "address", "pay_mode"]
 INTS = ["pay_pence", "parts_pence", "seconds", "paid", "rate_pence"]
@@ -29,9 +32,6 @@ def db():
     return c
 
 def init():
-    png, b64 = STATIC / "icon-512.png", STATIC / "icon-512.png.b64"
-    if b64.exists() and not png.exists():
-        png.write_bytes(base64.b64decode(b64.read_text()))
     with closing(db()) as c, c:
         c.execute("CREATE TABLE IF NOT EXISTS jobs(id INTEGER PRIMARY KEY AUTOINCREMENT,"
                   + ",".join("%s TEXT NOT NULL DEFAULT ''" % f for f in TEXT) + ","
@@ -40,10 +40,13 @@ def init():
         have = [r[1] for r in c.execute("PRAGMA table_info(jobs)")]
         for f in TEXT:
             if f not in have:
-                c.execute("ALTER TABLE jobs ADD COLUMN %s TEXT NOT NULL DEFAULT ''" % f)
+                c.execute("ALTER TABLE jobs ADD COLUMN %s TEXT NOT NULL DEFAULT '%s'" % (f, {"kind": "client", "status": "To do"}.get(f, "")))
         for f in INTS:
             if f not in have:
                 c.execute("ALTER TABLE jobs ADD COLUMN %s INTEGER NOT NULL DEFAULT 0" % f)
+        for f, ddl in (("timer_start", "INTEGER"), ("reminded", "INTEGER NOT NULL DEFAULT 0"), ("updated", "INTEGER")):
+            if f not in have:
+                c.execute("ALTER TABLE jobs ADD COLUMN %s %s" % (f, ddl))
         if "parts" not in have:
             c.execute("ALTER TABLE jobs ADD COLUMN parts TEXT NOT NULL DEFAULT '[]'")
         c.execute("CREATE TABLE IF NOT EXISTS devices(id INTEGER PRIMARY KEY AUTOINCREMENT,"
@@ -226,6 +229,87 @@ def clean(body):
             out["parts_pence"] = sum(p["qty"] * p["cost_pence"] for p in parts)
     return out
 
+# ---------- backup and restore ----------
+BACKUP_NAME = re.compile(r"jobs\.db|files/\d+\.pdf|guides/\d+\.html")
+
+def make_backup():
+    """One zip with the database and every uploaded PDF and saved guide."""
+    buf = io.BytesIO()
+    with closing(db()) as src, zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        fd, tmp = tempfile.mkstemp(dir=str(DATA), suffix=".db")
+        os.close(fd)
+        try:
+            with closing(sqlite3.connect(tmp)) as dst:
+                src.backup(dst)
+            z.write(tmp, "jobs.db")
+        finally:
+            os.unlink(tmp)
+        for folder in (FILES, GUIDES):
+            if folder.is_dir():
+                for f in sorted(folder.iterdir()):
+                    if f.is_file() and BACKUP_NAME.fullmatch(folder.name + "/" + f.name):
+                        z.write(str(f), folder.name + "/" + f.name)
+    return buf.getvalue()
+
+def restore_backup(data):
+    """Replaces everything with the contents of a backup. Checks it all before touching anything."""
+    try:
+        z = zipfile.ZipFile(io.BytesIO(data))
+    except zipfile.BadZipFile:
+        raise ValueError("That isn't a JobBench backup file")
+    infos = [i for i in z.infolist() if not i.is_dir()]
+    if not any(i.filename == "jobs.db" for i in infos):
+        raise ValueError("That isn't a JobBench backup file")
+    if any(not BACKUP_NAME.fullmatch(i.filename) for i in infos):
+        raise ValueError("That backup contains files JobBench doesn't recognise")
+    if sum(i.file_size for i in infos) > 2 * MAX_RESTORE:
+        raise ValueError("That backup is too large")
+    with RESTORE_LOCK:
+        DATA.mkdir(parents=True, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(dir=str(DATA), suffix=".db")
+        os.close(fd)
+        try:
+            with open(tmp, "wb") as f:
+                f.write(z.read("jobs.db"))
+            try:
+                with closing(sqlite3.connect(tmp)) as chk:
+                    ok = chk.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+                    ok = ok and bool(chk.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='jobs'").fetchone())
+            except sqlite3.DatabaseError:
+                ok = False
+            if not ok:
+                raise ValueError("The database inside that backup is damaged")
+            # Keep what you have now, in case this was the wrong backup.
+            with closing(db()) as cur:
+                synced = cur.execute("SELECT uid,hash FROM synced").fetchall() if cur.execute(
+                    "SELECT 1 FROM sqlite_master WHERE name='synced'").fetchone() else []
+                with closing(sqlite3.connect(str(DATA / "before-restore.db"))) as keep:
+                    cur.backup(keep)
+            with closing(sqlite3.connect(tmp)) as src, closing(db()) as live:
+                src.backup(live)
+            FILES.mkdir(parents=True, exist_ok=True)
+            GUIDES.mkdir(parents=True, exist_ok=True)
+            wanted = set()
+            for i in infos:
+                if i.filename == "jobs.db":
+                    continue
+                folder, name = i.filename.split("/")
+                (FILES if folder == "files" else GUIDES).joinpath(name).write_bytes(z.read(i))
+                wanted.add(i.filename)
+            for folder in (FILES, GUIDES):
+                for f in folder.iterdir():
+                    if f.is_file() and (folder.name + "/" + f.name) not in wanted:
+                        f.unlink()
+        finally:
+            os.unlink(tmp)
+    init()
+    with closing(db()) as c, c:
+        # The calendar remembers what it has sent. Keeping that lets the next sync tidy up after the restore.
+        c.execute("DELETE FROM synced")
+        c.executemany("INSERT OR REPLACE INTO synced(uid,hash) VALUES(?,?)", [tuple(r) for r in synced])
+    CHANGED.set()
+    return {"jobs": len(jobs()), "files": len(list_files())}
+
 # ---------- iFixit ----------
 def fetch(url, limit=15_000_000):
     req = urllib.request.Request(url, headers={"User-Agent": UA})
@@ -333,7 +417,7 @@ def events():
 
 def wrap(event_lines):
     stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    out = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Jobbench//EN"]
+    out = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//JobBench//EN"]
     for lines in event_lines:
         out += lines[:2] + ["DTSTAMP:" + stamp] + lines[2:]
     out.append("END:VCALENDAR")
@@ -415,6 +499,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, widget_summary())
             if p == "/api/mydevices":
                 return self.send(200, my_devices())
+            if p == "/api/version":
+                return self.send(200, {"version": VERSION})
+            if p == "/api/backup":
+                return self.send(200, make_backup(), "application/zip",
+                                 {"Content-Disposition": "attachment; filename=jobbench-backup-%s.zip" % dt.date.today().isoformat()})
             if p == "/api/clients":
                 return self.send(200, clients_list())
             m = re.fullmatch(r"/api/clients/(\d+)/export", p)
@@ -454,7 +543,7 @@ class Handler(BaseHTTPRequestHandler):
                     extra["Content-Disposition"] = "attachment; filename=ifixit-guide-%s.html" % m[1]
                 page = (GUIDES / (m[1] + ".html")).read_bytes()
                 if "download" not in q:
-                    page = page.replace(b"<h1>", "<p><a href='/'>\u2190 Back to Jobbench</a></p><h1>".encode(), 1)
+                    page = page.replace(b"<h1>", "<p><a href='/'>\u2190 Back to JobBench</a></p><h1>".encode(), 1)
                 return self.send(200, page, TYPES[".html"], extra)
             name = {"/": "index.html", "/widget": "widget.html"}.get(p, p.lstrip("/"))
             f = STATIC / name
@@ -493,6 +582,10 @@ class Handler(BaseHTTPRequestHandler):
             u = urllib.parse.urlparse(self.path)
             if u.path == "/api/files":
                 return self.upload(u, n)
+            if u.path == "/api/restore":
+                if not 0 < n <= MAX_RESTORE:
+                    raise ValueError("Choose a JobBench backup under 300 MB")
+                return self.send(200, restore_backup(self.rfile.read(n)))
             if n > 100_000:
                 raise ValueError("Too large")
             body = json.loads(self.rfile.read(n) or b"{}")
@@ -597,5 +690,5 @@ if __name__ == "__main__":
     init()
     threading.Thread(target=sync_loop, daemon=True).start()
     host, port = os.environ.get("JOBBENCH_HOST", "127.0.0.1"), int(os.environ.get("JOBBENCH_PORT", "8765"))
-    print("Jobbench on http://%s:%d" % (host, port), flush=True)
+    print("JobBench on http://%s:%d" % (host, port), flush=True)
     ThreadingHTTPServer((host, port), Handler).serve_forever()

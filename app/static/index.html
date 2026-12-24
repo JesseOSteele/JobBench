@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Jobbench</title>
+<title>JobBench</title>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg">
-<link rel="apple-touch-icon" href="/icon-512.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>
 :root{--bg:#f5f5f7;--card:#fff;--ink:#1d1d1f;--mute:#6e6e73;--line:#e3e3e8;--accent:#0a6cff;--bad:#c4321f;--good:#17803d;--warn:#9a5b00}
@@ -57,7 +57,7 @@ section h3{margin-top:0}#manuals,.manuals{max-height:230px;overflow:auto}#manual
 </head>
 <body>
 <main>
-<header><h1>Jobbench</h1><button class="primary" id="new">+ New job</button><button class="primary" id="newdevice" hidden>+ New device</button></header>
+<header><h1>JobBench</h1><button class="primary" id="new">+ New job</button><button class="primary" id="newdevice" hidden>+ New device</button></header>
 <nav class="tabs"><button id="tab-jobs" aria-pressed="true">Jobs</button><button id="tab-clients" aria-pressed="false">Clients</button><button id="tab-devices" aria-pressed="false">Devices</button></nav>
 <div id="view-jobs">
 <section class="stats" id="stats"></section>
@@ -67,7 +67,7 @@ section h3{margin-top:0}#manuals,.manuals{max-height:230px;overflow:auto}#manual
 <select id="sort" aria-label="Sort"><option value="due">Sort by deadline</option><option value="new">Newest first</option><option value="pay">Highest pay</option></select>
 </div>
 <section class="card" id="list"></section>
-<div id="links"><a class="btn small" href="/export.csv">Export spreadsheet</a><a class="btn small" href="/calendar.ics">Calendar file</a><a class="btn small" href="/widget">iPhone widget</a><span class="mute" id="sync"></span></div>
+<div id="links"><a class="btn small" href="/export.csv">Export spreadsheet</a><a class="btn small" href="/calendar.ics">Calendar file</a><a class="btn small" href="/widget">iPhone widget</a><a class="btn small" href="/api/backup">Back up everything</a><label class="btn small">Restore backup<input type="file" id="restore" accept=".zip,application/zip" hidden></label><span class="mute" id="sync"></span><span class="mute" id="ver"></span></div>
 </div>
 <div id="view-clients" hidden><div id="clientlist"></div></div>
 <div id="view-devices" hidden><div id="devicelist"></div></div>
@@ -253,6 +253,7 @@ function readParts(){return [...$('#parts').children].map(r=>{const o={};r.query
 function total(){const p=readParts();F.parts.disabled=p.length>0;
   if(p.length)F.parts.value=(p.reduce((a,x)=>a+x.qty*x.cost_pence,0)/100).toFixed(2)}
 $('#addpart').onclick=()=>{partRow();total()};
+api('/api/version').then(v=>{$('#ver').textContent='JobBench v'+v.version}).catch(()=>{});
 async function syncStatus(){
   try{const c=await api('/api/calendar');$('#sync').textContent=!c.configured?'Apple Calendar not connected':c.error?'Calendar sync problem: '+c.error:c.last?'Apple Calendar synced':'Apple Calendar connecting…'}catch(e){}
 }
@@ -459,6 +460,19 @@ function tab(name){for(const t of ['jobs','clients','devices']){$('#view-'+t).hi
   $('#new').hidden=name!=='jobs';$('#newdevice').hidden=name!=='devices'}
 $('#tab-jobs').onclick=()=>tab('jobs');$('#tab-clients').onclick=()=>tab('clients');$('#tab-devices').onclick=()=>tab('devices');
 for(const id of ['search','filter','sort'])$('#'+id).oninput=render;
+$('#restore').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  if(!confirm('Restore "'+f.name+'"? This replaces everything in JobBench with what is in the backup. A copy of what you have now is kept as before-restore.db in your data folder.'))return;
+  try{const r=await fetch('/api/restore',{method:'POST',headers:{'X-Jobbench':'1','Content-Type':'application/zip'},body:f});
+    const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Restore failed');
+    alert('Restored '+d.jobs+(d.jobs===1?' job':' jobs')+' and '+d.files+(d.files===1?' file.':' files.'));await load()}
+  catch(x){alert(x.message)}};
+// In the desktop app, links that open a new tab or download a file are handed to the system browser.
+window.addEventListener('pywebviewready',()=>{
+  const out=u=>window.pywebview.api.open_external(new URL(u,location.href).href);
+  window.open=u=>{if(u)out(u);return null};
+  document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href]');
+    if(a&&(a.target==='_blank'||a.hasAttribute('download')||/download=1|\/export|\/api\/backup|calendar\.ics/.test(a.href))){e.preventDefault();out(a.href)}},true)});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 load();
 </script>

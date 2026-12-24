@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Installs Jobbench as a systemd service, plus a timer that updates it from GitHub.
+# Installs JobBench as a systemd service, plus a timer that updates it from GitHub.
 # Safe to re-run. Set JOBBENCH_AUTOUPDATE=no to skip the updater,
 # or JOBBENCH_REPO=you/jobbench to follow your own fork.
 set -euo pipefail
@@ -14,7 +14,7 @@ cp -r "$here/app/." "$HOME/jobbench/"
 
 sudo tee /etc/systemd/system/jobbench.service >/dev/null <<UNIT
 [Unit]
-Description=Jobbench job tracker
+Description=JobBench job tracker
 After=network.target
 
 [Service]
@@ -31,7 +31,7 @@ if [[ ${JOBBENCH_AUTOUPDATE:-yes} == yes && -f $here/deploy/update.sh ]]; then
   install -m 755 "$here/deploy/update.sh" "$HOME/jobbench-update.sh"
   sudo tee /etc/systemd/system/jobbench-update.service >/dev/null <<UNIT
 [Unit]
-Description=Jobbench self-update
+Description=JobBench self-update
 After=network-online.target
 
 [Service]
@@ -42,7 +42,7 @@ ExecStart=$HOME/jobbench-update.sh
 UNIT
   sudo tee /etc/systemd/system/jobbench-update.timer >/dev/null <<UNIT
 [Unit]
-Description=Check GitHub for Jobbench updates
+Description=Check GitHub for JobBench updates
 
 [Timer]
 OnBootSec=2min
@@ -52,7 +52,7 @@ RandomizedDelaySec=30
 [Install]
 WantedBy=timers.target
 UNIT
-  # Lets the updater restart Jobbench, and nothing else, without a password.
+  # Lets the updater restart JobBench, and nothing else, without a password.
   echo "$user ALL=(root) NOPASSWD: $(command -v systemctl) restart jobbench" | sudo tee /etc/sudoers.d/jobbench >/dev/null
   sudo chmod 440 /etc/sudoers.d/jobbench
   sudo visudo -cf /etc/sudoers.d/jobbench >/dev/null
@@ -66,4 +66,4 @@ if [[ ${JOBBENCH_AUTOUPDATE:-yes} == yes && -f $here/deploy/update.sh ]]; then
 fi
 sleep 1
 systemctl is-active jobbench
-echo "Jobbench is running. Next: sudo tailscale serve --bg 8765"
+echo "JobBench is running. Next: sudo tailscale serve --bg 8765"
