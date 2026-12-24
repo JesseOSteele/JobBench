@@ -52,7 +52,10 @@ section h3{margin-top:0}#manuals,.manuals{max-height:230px;overflow:auto}#manual
 #error{color:var(--bad);margin:8px 0 0}
 #links{margin-top:16px;display:flex;gap:8px;flex-wrap:wrap}
 [hidden]{display:none!important}
-@media(max-width:640px){.stats{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}.job{grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}}
+@media(max-width:640px){.stats{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}
+.job{grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:12px 14px}
+.job>:nth-child(1){grid-column:1/-1}.job>:nth-child(4){grid-column:1/-1;text-align:left;display:flex;gap:4px 10px;align-items:baseline;flex-wrap:wrap}
+.job strong{white-space:normal}.line .go{margin-right:10px;min-width:84px}}
 </style>
 </head>
 <body>

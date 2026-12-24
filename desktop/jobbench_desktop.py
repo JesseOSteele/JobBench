@@ -12,6 +12,13 @@ from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 
+def quiet_streams():
+    """A Windows app without a console has no stdout or stderr, and printing to them would crash."""
+    for name in ("stdout", "stderr"):
+        if getattr(sys, name) is None:
+            setattr(sys, name, open(os.devnull, "w"))
+
+
 def data_dir():
     if os.environ.get("JOBBENCH_DATA"):
         return Path(os.environ["JOBBENCH_DATA"])
@@ -71,6 +78,7 @@ def selftest(report):
 
 
 def main():
+    quiet_streams()
     if "--selftest" in sys.argv:
         i = sys.argv.index("--selftest")
         sys.exit(selftest(sys.argv[i + 1] if len(sys.argv) > i + 1 else None))

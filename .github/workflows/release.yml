@@ -72,15 +72,18 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $p = Start-Process -FilePath "dist/JobBench/JobBench.exe" -ArgumentList "--selftest", "$env:RUNNER_TEMP/selftest.txt" -Wait -PassThru
-          Write-Host "exit code $($p.ExitCode)"; Get-Content "$env:RUNNER_TEMP/selftest.txt"
-          if ($p.ExitCode -ne 0 -or (Get-Content "$env:RUNNER_TEMP/selftest.txt" -Raw).Trim() -ne "OK") { exit 1 }
+          $out = "$env:RUNNER_TEMP/selftest.txt"
+          $p = Start-Process -FilePath "dist/JobBench/JobBench.exe" -ArgumentList "--selftest", $out -Wait -PassThru
+          $text = if (Test-Path $out) { (Get-Content $out -Raw).Trim() } else { "no result file was written" }
+          Write-Host "exit code $($p.ExitCode): $text"
+          if ($p.ExitCode -ne 0 -or $text -ne "OK") { Write-Host "::error title=Self-test failed::exit code $($p.ExitCode): $text"; exit 1 }
       - name: Check the built app starts, saves a job and backs up (Mac)
         if: runner.os == 'macOS'
         run: |
-          dist/JobBench.app/Contents/MacOS/JobBench --selftest "$RUNNER_TEMP/selftest.txt"
-          cat "$RUNNER_TEMP/selftest.txt"; echo
-          grep -qx OK "$RUNNER_TEMP/selftest.txt"
+          code=0; dist/JobBench.app/Contents/MacOS/JobBench --selftest "$RUNNER_TEMP/selftest.txt" || code=$?
+          text=$(cat "$RUNNER_TEMP/selftest.txt" 2>/dev/null || echo "no result file was written")
+          echo "exit code $code: $text"
+          if [[ $code -ne 0 || "$text" != OK ]]; then echo "::error title=Self-test failed::exit code $code: $text"; exit 1; fi
       - name: Package (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
