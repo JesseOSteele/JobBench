@@ -1,11 +1,12 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Builds the Windows and Mac apps and publishes a release when a version tag such as v1.0.0 is pushed.
-# Run it by hand (Actions tab, "Run workflow") to build the apps without publishing anything.
+# Pushing to the release-test branch, or running it by hand from the Actions tab, builds the apps without publishing anything.
 name: Release
 
 on:
   push:
     tags: ["v*"]
+    branches: [release-test]
   workflow_dispatch:
 
 permissions:
