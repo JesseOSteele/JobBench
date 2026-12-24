@@ -42,7 +42,7 @@ jobs:
             label: Windows
             sep: ";"
             icon: assets/icon.ico
-          - os: macos-latest
+          - os: macos-15
             label: macOS-AppleSilicon
             sep: ":"
             icon: assets/icon.icns
