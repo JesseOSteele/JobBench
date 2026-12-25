@@ -42,10 +42,6 @@ jobs:
             label: Windows
             sep: ";"
             icon: assets/icon.ico
-          - os: macos-15
-            label: macOS-AppleSilicon
-            sep: ":"
-            icon: assets/icon.icns
           - os: macos-15-intel
             label: macOS-Intel
             sep: ":"
@@ -117,8 +113,7 @@ jobs:
           cat > notes.md <<'NOTES'
           ## Download
           - **Windows:** `JobBench-*-Windows.zip`. Unzip it, then run `JobBench.exe`.
-          - **Mac, Apple Silicon (M1 or newer):** `JobBench-*-macOS-AppleSilicon.zip`.
-          - **Mac, Intel:** `JobBench-*-macOS-Intel.zip`.
+          - **Mac:** `JobBench-*-macOS-Intel.zip`. This is built for Intel Macs. On an M1 or newer it runs through Apple's Rosetta, which macOS offers to install the first time.
           - **Linux, or your own server:** see the [README](https://github.com/JesseOSteele/JobBench#install).
 
           These apps aren't signed, so Windows and macOS will warn you the first time. See "Opening the app the first time" in the README. Your data stays on your computer.

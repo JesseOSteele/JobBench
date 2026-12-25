@@ -48,8 +48,8 @@ Download the latest version from the [Releases page](https://github.com/JesseOSt
 | You have | Download |
 | --- | --- |
 | Windows 10 or 11 | `JobBench-…-Windows.zip`, unzip it and run `JobBench.exe` |
-| Mac with an M1 chip or newer | `JobBench-…-macOS-AppleSilicon.zip`, unzip it and drag `JobBench` to Applications |
-| Older Intel Mac | `JobBench-…-macOS-Intel.zip` |
+| Intel Mac | `JobBench-…-macOS-Intel.zip`, unzip it and drag `JobBench` to Applications |
+| Mac with an M1 chip or newer | The same Intel download. It runs through Rosetta, which macOS offers to install the first time. A native version isn't available yet. |
 
 Everything runs inside the app and your data stays on that computer. You don't need a server or an account.
 
