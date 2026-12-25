@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Run on your Linux PC: bash client/install-desktop.sh https://your-server.your-tailnet.ts.net
 set -euo pipefail
-url="${1:?Give your JobBench address, e.g. https://server.tailnet.ts.net}"
+url="${1:?Give your jobBench address, e.g. https://server.tailnet.ts.net}"
 here="$(cd "$(dirname "$0")/.." && pwd)"
 icons="$HOME/.local/share/icons/hicolor/scalable/apps"
 apps="$HOME/.local/share/applications"
@@ -15,12 +15,12 @@ done
 cat > "$apps/jobbench.desktop" <<DESK
 [Desktop Entry]
 Type=Application
-Name=JobBench
+Name=jobBench
 Comment=Job tracker
 Exec=$exec_line
 Icon=jobbench
 Categories=Office;
 DESK
-echo "Installed. Search for JobBench in your app launcher."
+echo "Installed. Search for jobBench in your app launcher."
 [[ $exec_line == xdg-open* ]] && echo "Tip: install chromium and re-run this to get its own window."
 true

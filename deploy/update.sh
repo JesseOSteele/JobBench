@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# JobBench self-updater. Run by a systemd timer. Checks GitHub for a newer commit,
+# jobBench self-updater. Run by a systemd timer. Checks GitHub for a newer commit,
 # installs it, and rolls back if the app doesn't come back up healthy.
 set -euo pipefail
 REPO="${JOBBENCH_REPO:-JesseOSteele/JobBench}"

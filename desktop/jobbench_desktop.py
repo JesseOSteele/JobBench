@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""JobBench desktop app. Runs the server inside the app and shows it in its own window.
+"""jobBench desktop app. Runs the server inside the app and shows it in its own window.
 
 Everything stays on this computer. Data lives in:
   Windows  %APPDATA%\\JobBench
@@ -53,7 +53,7 @@ def selftest(report):
     problems = []
     try:
         httpd, base, version = start_server()
-        for path, kind in (("/", b"JobBench"), ("/icon-512.png", b"\x89PNG"), ("/manifest.webmanifest", b"JobBench"),
+        for path, kind in (("/", b"jobBench"), ("/icon-512.png", b"\x89PNG"), ("/manifest.webmanifest", b"jobBench"),
                            ("/api/version", version.encode()), ("/api/jobs", b"[]")):
             status, body = get(base + path)
             if status != 200 or kind not in body:
@@ -88,7 +88,7 @@ def main():
     except Exception:
         webview = None
     if webview is None:
-        print("JobBench %s is running at %s (Ctrl+C to quit)" % (version, url))
+        print("jobBench %s is running at %s (Ctrl+C to quit)" % (version, url))
         webbrowser.open(url)
         try:
             while True:
@@ -105,7 +105,7 @@ def main():
         webview.settings["ALLOW_DOWNLOADS"] = True
     except Exception:
         pass
-    webview.create_window("JobBench", url, width=1180, height=820, min_size=(420, 600), js_api=Api())
+    webview.create_window("jobBench", url, width=1180, height=820, min_size=(420, 600), js_api=Api())
     webview.start()
     httpd.shutdown()
 

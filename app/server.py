@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""JobBench: a small job tracker. Standard library only, Python 3.8+."""
+"""jobBench: a small job tracker. Standard library only, Python 3.8+."""
 import base64, csv, datetime as dt, hashlib, html, io, json, os, re, sqlite3, tempfile, threading, time, urllib.parse, urllib.request, zipfile
 from contextlib import closing
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -13,12 +13,12 @@ STATIC = ROOT / "static"
 DATA = Path(os.environ.get("JOBBENCH_DATA", str(Path.home() / ".local/share/jobbench")))
 GUIDES = DATA / "guides"
 FILES = DATA / "files"
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 MAX_UPLOAD = 25_000_000
 MAX_RESTORE = 300_000_000
 RESTORE_LOCK = threading.Lock()
 IFIXIT = os.environ.get("IFIXIT_API", "https://www.ifixit.com/api/2.0")
-UA = "JobBench/1.0 (personal job tracker)"
+UA = "jobBench/1.0 (personal job tracker)"
 
 TEXT = ["title", "kind", "client", "contact", "device", "ifixit_title", "status", "due", "notes", "address", "pay_mode"]
 INTS = ["pay_pence", "parts_pence", "seconds", "paid", "rate_pence"]
@@ -256,12 +256,12 @@ def restore_backup(data):
     try:
         z = zipfile.ZipFile(io.BytesIO(data))
     except zipfile.BadZipFile:
-        raise ValueError("That isn't a JobBench backup file")
+        raise ValueError("That isn't a jobBench backup file")
     infos = [i for i in z.infolist() if not i.is_dir()]
     if not any(i.filename == "jobs.db" for i in infos):
-        raise ValueError("That isn't a JobBench backup file")
+        raise ValueError("That isn't a jobBench backup file")
     if any(not BACKUP_NAME.fullmatch(i.filename) for i in infos):
-        raise ValueError("That backup contains files JobBench doesn't recognise")
+        raise ValueError("That backup contains files jobBench doesn't recognise")
     if sum(i.file_size for i in infos) > 2 * MAX_RESTORE:
         raise ValueError("That backup is too large")
     with RESTORE_LOCK:
@@ -417,7 +417,7 @@ def events():
 
 def wrap(event_lines):
     stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    out = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//JobBench//EN"]
+    out = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//jobBench//EN"]
     for lines in event_lines:
         out += lines[:2] + ["DTSTAMP:" + stamp] + lines[2:]
     out.append("END:VCALENDAR")
@@ -543,7 +543,7 @@ class Handler(BaseHTTPRequestHandler):
                     extra["Content-Disposition"] = "attachment; filename=ifixit-guide-%s.html" % m[1]
                 page = (GUIDES / (m[1] + ".html")).read_bytes()
                 if "download" not in q:
-                    page = page.replace(b"<h1>", "<p><a href='/'>\u2190 Back to JobBench</a></p><h1>".encode(), 1)
+                    page = page.replace(b"<h1>", "<p><a href='/'>\u2190 Back to jobBench</a></p><h1>".encode(), 1)
                 return self.send(200, page, TYPES[".html"], extra)
             name = {"/": "index.html", "/widget": "widget.html"}.get(p, p.lstrip("/"))
             f = STATIC / name
@@ -584,7 +584,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.upload(u, n)
             if u.path == "/api/restore":
                 if not 0 < n <= MAX_RESTORE:
-                    raise ValueError("Choose a JobBench backup under 300 MB")
+                    raise ValueError("Choose a jobBench backup under 300 MB")
                 return self.send(200, restore_backup(self.rfile.read(n)))
             if n > 100_000:
                 raise ValueError("Too large")
@@ -690,5 +690,5 @@ if __name__ == "__main__":
     init()
     threading.Thread(target=sync_loop, daemon=True).start()
     host, port = os.environ.get("JOBBENCH_HOST", "127.0.0.1"), int(os.environ.get("JOBBENCH_PORT", "8765"))
-    print("JobBench on http://%s:%d" % (host, port), flush=True)
+    print("jobBench on http://%s:%d" % (host, port), flush=True)
     ThreadingHTTPServer((host, port), Handler).serve_forever()

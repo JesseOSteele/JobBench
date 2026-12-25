@@ -60,7 +60,7 @@ jobs:
         shell: bash
         run: |
           python -m PyInstaller --noconfirm --clean --windowed \
-            --name JobBench --icon "${{ matrix.icon }}" \
+            --name jobBench --icon "${{ matrix.icon }}" \
             --paths app --add-data "app/static${{ matrix.sep }}static" \
             --osx-bundle-identifier io.github.jesseosteele.jobbench \
             desktop/jobbench_desktop.py
@@ -69,28 +69,28 @@ jobs:
         shell: pwsh
         run: |
           $out = "$env:RUNNER_TEMP/selftest.txt"
-          $p = Start-Process -FilePath "dist/JobBench/JobBench.exe" -ArgumentList "--selftest", $out -Wait -PassThru
+          $p = Start-Process -FilePath "dist/jobBench/jobBench.exe" -ArgumentList "--selftest", $out -Wait -PassThru
           $text = if (Test-Path $out) { (Get-Content $out -Raw).Trim() } else { "no result file was written" }
           Write-Host "exit code $($p.ExitCode): $text"
           if ($p.ExitCode -ne 0 -or $text -ne "OK") { Write-Host "::error title=Self-test failed::exit code $($p.ExitCode): $text"; exit 1 }
       - name: Check the built app starts, saves a job and backs up (Mac)
         if: runner.os == 'macOS'
         run: |
-          code=0; dist/JobBench.app/Contents/MacOS/JobBench --selftest "$RUNNER_TEMP/selftest.txt" || code=$?
+          code=0; dist/jobBench.app/Contents/MacOS/jobBench --selftest "$RUNNER_TEMP/selftest.txt" || code=$?
           text=$(cat "$RUNNER_TEMP/selftest.txt" 2>/dev/null || echo "no result file was written")
           echo "exit code $code: $text"
           if [[ $code -ne 0 || "$text" != OK ]]; then echo "::error title=Self-test failed::exit code $code: $text"; exit 1; fi
       - name: Package (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
-        run: Compress-Archive -Path dist/JobBench -DestinationPath "JobBench-$env:VERSION-${{ matrix.label }}.zip"
+        run: Compress-Archive -Path dist/jobBench -DestinationPath "jobBench-$env:VERSION-${{ matrix.label }}.zip"
       - name: Package (Mac)
         if: runner.os == 'macOS'
-        run: ditto -c -k --sequesterRsrc --keepParent dist/JobBench.app "JobBench-$VERSION-${{ matrix.label }}.zip"
+        run: ditto -c -k --sequesterRsrc --keepParent dist/jobBench.app "jobBench-$VERSION-${{ matrix.label }}.zip"
       - uses: actions/upload-artifact@v4
         with:
-          name: JobBench-${{ matrix.label }}
-          path: JobBench-*.zip
+          name: jobBench-${{ matrix.label }}
+          path: jobBench-*.zip
           if-no-files-found: error
 
   publish:
@@ -109,23 +109,23 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cd dist && sha256sum JobBench-*.zip > SHA256SUMS.txt && cat SHA256SUMS.txt && cd ..
+          cd dist && sha256sum jobBench-*.zip > SHA256SUMS.txt && cat SHA256SUMS.txt && cd ..
           cat > notes.md <<'NOTES'
           ## Download
-          - **Windows:** `JobBench-*-Windows.zip`. Unzip it, then run `JobBench.exe`.
-          - **Mac:** `JobBench-*-macOS-Intel.zip`. This is built for Intel Macs. On an M1 or newer it runs through Apple's Rosetta, which macOS offers to install the first time.
+          - **Windows:** `jobBench-*-Windows.zip`. Unzip it, then run `jobBench.exe`.
+          - **Mac:** `jobBench-*-macOS-Intel.zip`. This is built for Intel Macs. On an M1 or newer it runs through Apple's Rosetta, which macOS offers to install the first time.
           - **Linux, or your own server:** see the [README](https://github.com/JesseOSteele/JobBench#install).
 
           These apps aren't signed, so Windows and macOS will warn you the first time. See "Opening the app the first time" in the README. Your data stays on your computer.
 
           Check a download with `SHA256SUMS.txt`.
           NOTES
-          title="JobBench ${GITHUB_REF_NAME#v}"
+          title="jobBench ${GITHUB_REF_NAME#v}"
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             # The release was made on the GitHub website, so add the downloads to it.
-            gh release upload "$GITHUB_REF_NAME" dist/JobBench-*.zip dist/SHA256SUMS.txt --clobber
+            gh release upload "$GITHUB_REF_NAME" dist/jobBench-*.zip dist/SHA256SUMS.txt --clobber
             gh release edit "$GITHUB_REF_NAME" --title "$title" --notes-file notes.md
           else
-            gh release create "$GITHUB_REF_NAME" dist/JobBench-*.zip dist/SHA256SUMS.txt \
+            gh release create "$GITHUB_REF_NAME" dist/jobBench-*.zip dist/SHA256SUMS.txt \
               --title "$title" --notes-file notes.md --generate-notes --verify-tag
           fi

@@ -1,4 +1,4 @@
-// JobBench widget for Scriptable. Paste into a new script called JobBench.
+// jobBench widget for Scriptable. Paste into a new script called jobBench.
 // SPDX-License-Identifier: GPL-3.0-or-later
 const BASE = "__BASE__";
 
@@ -72,7 +72,7 @@ function home(w, data, family) {
   const late = data.dues.filter(d => when(d).late).length;
   const head = w.addStack();
   head.centerAlignContent();
-  line(head, "JobBench", 12, mute, true);
+  line(head, "jobBench", 12, mute, true);
   head.addSpacer();
   if (late) line(head, late + " overdue", 12, bad, true);
   w.addSpacer(6);
@@ -119,7 +119,7 @@ w.url = BASE;
 w.refreshAfterDate = new Date(Date.now() + 15 * 60 * 1000);
 
 if (!data) {
-  line(w, "Can't reach JobBench", 14, bad, true);
+  line(w, "Can't reach jobBench", 14, bad, true);
   line(w, "Is Tailscale switched on?", 12, mute, false);
 } else if (family.startsWith("accessory")) {
   lockScreen(w, data, family);

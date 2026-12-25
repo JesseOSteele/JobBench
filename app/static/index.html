@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>JobBench</title>
+<title>jobBench</title>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -60,7 +60,7 @@ section h3{margin-top:0}#manuals,.manuals{max-height:230px;overflow:auto}#manual
 </head>
 <body>
 <main>
-<header><h1>JobBench</h1><button class="primary" id="new">+ New job</button><button class="primary" id="newdevice" hidden>+ New device</button></header>
+<header><h1>jobBench</h1><button class="primary" id="new">+ New job</button><button class="primary" id="newdevice" hidden>+ New device</button></header>
 <nav class="tabs"><button id="tab-jobs" aria-pressed="true">Jobs</button><button id="tab-clients" aria-pressed="false">Clients</button><button id="tab-devices" aria-pressed="false">Devices</button></nav>
 <div id="view-jobs">
 <section class="stats" id="stats"></section>
@@ -256,7 +256,7 @@ function readParts(){return [...$('#parts').children].map(r=>{const o={};r.query
 function total(){const p=readParts();F.parts.disabled=p.length>0;
   if(p.length)F.parts.value=(p.reduce((a,x)=>a+x.qty*x.cost_pence,0)/100).toFixed(2)}
 $('#addpart').onclick=()=>{partRow();total()};
-api('/api/version').then(v=>{$('#ver').textContent='JobBench v'+v.version}).catch(()=>{});
+api('/api/version').then(v=>{$('#ver').textContent='jobBench v'+v.version}).catch(()=>{});
 async function syncStatus(){
   try{const c=await api('/api/calendar');$('#sync').textContent=!c.configured?'Apple Calendar not connected':c.error?'Calendar sync problem: '+c.error:c.last?'Apple Calendar synced':'Apple Calendar connecting…'}catch(e){}
 }
@@ -465,7 +465,7 @@ $('#tab-jobs').onclick=()=>tab('jobs');$('#tab-clients').onclick=()=>tab('client
 for(const id of ['search','filter','sort'])$('#'+id).oninput=render;
 $('#restore').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
-  if(!confirm('Restore "'+f.name+'"? This replaces everything in JobBench with what is in the backup. A copy of what you have now is kept as before-restore.db in your data folder.'))return;
+  if(!confirm('Restore "'+f.name+'"? This replaces everything in jobBench with what is in the backup. A copy of what you have now is kept as before-restore.db in your data folder.'))return;
   try{const r=await fetch('/api/restore',{method:'POST',headers:{'X-Jobbench':'1','Content-Type':'application/zip'},body:f});
     const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Restore failed');
     alert('Restored '+d.jobs+(d.jobs===1?' job':' jobs')+' and '+d.files+(d.files===1?' file.':' files.'));await load()}

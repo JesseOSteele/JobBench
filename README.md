@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/banner.png" alt="JobBench: track repair jobs, parts, time and pay" width="100%">
+  <img src="assets/banner.png" alt="jobBench: track repair jobs, parts, time and pay" width="100%">
 </p>
 
 <p align="center">
@@ -8,7 +8,7 @@
   <a href="LICENSE"><img alt="Licence: GPL-3.0-or-later" src="https://img.shields.io/badge/licence-GPL--3.0--or--later-0a6cff"></a>
 </p>
 
-JobBench is a small, private job tracker for people who fix and make things. Keep your jobs, clients, devices, parts,
+jobBench is a small, private job tracker for people who fix and make things. Keep your jobs, clients, devices, parts,
 time and pay in one place, with iFixit repair manuals pulled in for whatever you're working on.
 It is free software. Your data stays on your own computer or server, and nothing is sent to anyone.
 
@@ -39,7 +39,7 @@ It is free software. Your data stays on your own computer or server, and nothing
 
 ## Get it
 
-There are two ways to use JobBench. Pick the one that fits.
+There are two ways to use jobBench. Pick the one that fits.
 
 ### On one computer: the desktop app (Windows and Mac)
 
@@ -47,8 +47,8 @@ Download the latest version from the [Releases page](https://github.com/JesseOSt
 
 | You have | Download |
 | --- | --- |
-| Windows 10 or 11 | `JobBench-…-Windows.zip`, unzip it and run `JobBench.exe` |
-| Intel Mac | `JobBench-…-macOS-Intel.zip`, unzip it and drag `JobBench` to Applications |
+| Windows 10 or 11 | `jobBench-…-Windows.zip`, unzip it and run `jobBench.exe` |
+| Intel Mac | `jobBench-…-macOS-Intel.zip`, unzip it and drag `jobBench` to Applications |
 | Mac with an M1 chip or newer | The same Intel download. It runs through Rosetta, which macOS offers to install the first time. A native version isn't available yet. |
 
 Everything runs inside the app and your data stays on that computer. You don't need a server or an account.
@@ -56,9 +56,9 @@ Everything runs inside the app and your data stays on that computer. You don't n
 **Opening the app the first time.** The apps aren't signed (that costs money every year), so Windows and macOS are cautious about them. You only need to do this once.
 
 - **Windows:** if you see "Windows protected your PC", click **More info**, then **Run anyway**.
-  JobBench shows its window using Microsoft Edge WebView2, which is already part of Windows 11 and most Windows 10 machines.
+  jobBench shows its window using Microsoft Edge WebView2, which is already part of Windows 11 and most Windows 10 machines.
 - **Mac:** right-click (or Control-click) the app, choose **Open**, then **Open** again. If macOS still refuses, open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
-  Or run this in Terminal once: `xattr -dr com.apple.quarantine /Applications/JobBench.app`
+  Or run this in Terminal once: `xattr -dr com.apple.quarantine /Applications/jobBench.app`
 
 Each download has a checksum in `SHA256SUMS.txt` if you want to check it arrived intact.
 
@@ -72,11 +72,11 @@ Your data is kept here:
 
 ### On all your devices: a small server
 
-Run JobBench on a server or a spare Linux machine and open it from your computer, Mac and iPhone.
+Run jobBench on a server or a spare Linux machine and open it from your computer, Mac and iPhone.
 A free-tier cloud VM or a Raspberry Pi is plenty. You need Python 3.8 or newer and systemd.
 [Tailscale](https://tailscale.com) is recommended so it stays private.
 
-> JobBench has no login of its own. **Anyone who can reach it can read and change your data.**
+> jobBench has no login of its own. **Anyone who can reach it can read and change your data.**
 > Keep it on a private network such as Tailscale and don't put it on the open internet.
 
 On the server:
@@ -110,7 +110,7 @@ Create an iCloud calendar called **Jobs**, make an app-specific password at acco
 python3 ~/jobbench/setup_icloud.py
 ```
 
-Sync is one way, from JobBench to Calendar. The password is stored in `~/.config/jobbench/icloud.json`, readable only by you.
+Sync is one way, from jobBench to Calendar. The password is stored in `~/.config/jobbench/icloud.json`, readable only by you.
 Delete that file to disconnect. Job addresses are included in calendar events, so they are stored in your iCloud calendar too.
 
 ## Updates
@@ -119,7 +119,7 @@ On a server, `install-server.sh` also sets up a timer that checks this repositor
 commit it downloads it, checks it compiles, installs it, and rolls back automatically if the app doesn't start.
 Your data is never touched. Things to know:
 
-- The server runs whatever is on the `main` branch of the repository it follows. If you fork JobBench, install with
+- The server runs whatever is on the `main` branch of the repository it follows. If you fork jobBench, install with
   `JOBBENCH_REPO=you/jobbench bash install-server.sh`, and use two-factor authentication on your GitHub account.
 - To turn automatic updates off, install with `JOBBENCH_AUTOUPDATE=no`, or run `sudo systemctl disable --now jobbench-update.timer`.
 - Check on it with `systemctl status jobbench-update.timer` and `journalctl -u jobbench-update`.
@@ -128,7 +128,7 @@ The desktop apps don't update themselves. Download the new version from the Rele
 
 ## Client data and privacy
 
-JobBench stores names, contact details and addresses, which is personal data. It stays on your own computer or server and never goes to GitHub.
+jobBench stores names, contact details and addresses, which is personal data. It stays on your own computer or server and never goes to GitHub.
 If you keep other people's details for paid work, UK GDPR applies to you. This is not legal advice, but in short:
 keep only what you need, delete it when you no longer need it (HMRC expects business records for at least five years),
 keep the device private and its disk encrypted, and be able to give someone their data or delete it on request.
@@ -137,7 +137,7 @@ The Clients tab has buttons for both. The ICO has a short online check for wheth
 ## About iFixit
 
 Manuals and guides come from iFixit's public API and are licensed for non-commercial use. Personal projects are fine.
-For paid client work, check with iFixit (api@ifixit.com) before relying on it. JobBench isn't affiliated with iFixit.
+For paid client work, check with iFixit (api@ifixit.com) before relying on it. jobBench isn't affiliated with iFixit.
 
 ## Contributing
 
@@ -155,6 +155,6 @@ GitHub builds the Windows and Mac apps, checks that each one starts and saves a 
 
 ## Licence
 
-Copyright (C) 2026 Jesse Steele. JobBench is free software: you can redistribute it and/or modify it under the terms of the
+Copyright (C) 2026 Jesse Steele. jobBench is free software: you can redistribute it and/or modify it under the terms of the
 GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or
 (at your option) any later version. See [LICENSE](LICENSE).
