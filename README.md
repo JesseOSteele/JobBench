@@ -139,6 +139,10 @@ The Clients tab has buttons for both. The ICO has a short online check for wheth
 Manuals and guides come from iFixit's public API and are licensed for non-commercial use. Personal projects are fine.
 For paid client work, check with iFixit (api@ifixit.com) before relying on it. jobBench isn't affiliated with iFixit.
 
+## Also from me
+
+[discPrint](https://github.com/JesseOSteele/discPrint) designs and prints CD disc labels and jewel case inserts.
+
 ## Contributing
 
 Issues and pull requests are welcome. Please keep the app free of dependencies and the front end free of a build step.
