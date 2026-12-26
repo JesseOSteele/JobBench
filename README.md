@@ -13,7 +13,8 @@
   <a href="#download"><b>Download</b></a> &nbsp;·&nbsp;
   <a href="#server"><b>Self-hosting</b></a> &nbsp;·&nbsp;
   <a href="#privacy"><b>Privacy</b></a> &nbsp;·&nbsp;
-  <a href="https://github.com/JesseOSteele/discPrint"><b>discPrint</b></a>
+  <a href="https://github.com/JesseOSteele/discPrint"><b>discPrint</b></a> &nbsp;·&nbsp;
+  <a href="https://github.com/JesseOSteele/wayPrint"><b>wayPrint</b></a>
 </p>
 
 jobBench is a small, private job tracker for people who fix and make things. Keep your jobs, clients, devices, parts,
@@ -185,4 +186,5 @@ GNU General Public License as published by the Free Software Foundation, either 
 
 <p align="center">
   <a href="https://github.com/JesseOSteele/discPrint"><img src="assets/also-discprint.png" alt="Also from me: discPrint, design and print CD labels and jewel case inserts" width="100%"></a>
+  <a href="https://github.com/JesseOSteele/wayPrint"><img src="assets/also-wayprint.png" alt="Also from me: wayPrint, design and print wayfinding signs and labels" width="100%"></a>
 </p>
