@@ -3,9 +3,17 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/JesseOSteele/JobBench/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/JesseOSteele/JobBench?color=0a6cff&label=release"></a>
-  <a href="https://github.com/JesseOSteele/JobBench/actions/workflows/ci.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/JesseOSteele/JobBench/ci.yml?branch=main&label=tests"></a>
+  <a href="https://github.com/JesseOSteele/jobBench/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/JesseOSteele/jobBench?color=0a6cff&label=release"></a>
+  <a href="https://github.com/JesseOSteele/jobBench/actions/workflows/ci.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/JesseOSteele/jobBench/ci.yml?branch=main&label=tests"></a>
   <a href="LICENSE"><img alt="Licence: GPL-3.0-or-later" src="https://img.shields.io/badge/licence-GPL--3.0--or--later-0a6cff"></a>
+</p>
+
+<p align="center">
+  <a href="#features"><b>Features</b></a> &nbsp;·&nbsp;
+  <a href="#download"><b>Download</b></a> &nbsp;·&nbsp;
+  <a href="#server"><b>Self-hosting</b></a> &nbsp;·&nbsp;
+  <a href="#privacy"><b>Privacy</b></a> &nbsp;·&nbsp;
+  <a href="https://github.com/JesseOSteele/discPrint"><b>discPrint</b></a>
 </p>
 
 jobBench is a small, private job tracker for people who fix and make things. Keep your jobs, clients, devices, parts,
@@ -22,28 +30,34 @@ It is free software. Your data stays on your own computer or server, and nothing
   <img src="docs/phone-devices.png" alt="Devices on a phone" width="23%">
 </p>
 
-## What it does
+<a id="features"></a>
 
-- **Jobs.** Paid client jobs, favours and personal projects, with deadlines, addresses, notes and status.
-- **Pay.** Fixed price or hourly rate. Hourly works out what you can expect from the time you've tracked. Fixed shows what it came to per hour.
-- **Time.** A Start button on every job. The dashboard shows what you're owed, expected profit and what's overdue.
-- **Parts.** Parts to buy and on the way, with price, shop links, courier tracking and expected delivery dates.
-- **Clients.** One record per client. Edit their details in one place, download everything held on them, or erase their personal details.
-- **Devices.** What you own or are working on, with a link to your iFixit Workbench page if you have one.
-- **Manuals.** Search iFixit for a device, then view or save its repair guides and manuals to read offline.
-- **Your own PDFs.** Attach quotes, invoices or manuals to any job or device.
-- **Apple Calendar.** Deadlines and parcel dates can go into an iCloud calendar (server version).
-- **iPhone.** Add it to your Home Screen, plus a widget through the free Scriptable app (server version).
-- **Backup and restore.** One file holds everything, and it moves between the desktop app and a server.
-- **Export.** Spreadsheet (CSV) and calendar (.ics) downloads.
+<h2><img src="assets/h-features.png" alt="Features" width="100%"></h2>
 
-## Get it
+| | |
+| --- | --- |
+| **Jobs** | Paid client jobs, favours and personal projects, with deadlines, addresses, notes and status. |
+| **Pay** | Fixed price or hourly rate. Hourly works out what you can expect from the time you've tracked. Fixed shows what it came to per hour. |
+| **Time** | A Start button on every job. The dashboard shows what you're owed, expected profit and what's overdue. |
+| **Parts** | Parts to buy and on the way, with price, shop links, courier tracking and expected delivery dates. |
+| **Clients** | One record per client. Edit their details in one place, download everything held on them, or erase their personal details. |
+| **Devices** | What you own or are working on, with a link to your iFixit Workbench page if you have one. |
+| **Manuals** | Search iFixit for a device, then view or save its repair guides and manuals to read offline. |
+| **Your own PDFs** | Attach quotes, invoices or manuals to any job or device. |
+| **Apple Calendar** | Deadlines and parcel dates can go into an iCloud calendar (server version). |
+| **iPhone** | Add it to your Home Screen, plus a widget through the free Scriptable app (server version). |
+| **Backup and restore** | One file holds everything, and it moves between the desktop app and a server. |
+| **Export** | Spreadsheet (CSV) and calendar (.ics) downloads. |
 
-There are two ways to use jobBench. Pick the one that fits.
+<a id="install"></a>
 
-### On one computer: the desktop app (Windows and Mac)
+<a id="download"></a>
 
-Download the latest version from the [Releases page](https://github.com/JesseOSteele/JobBench/releases/latest).
+<h2><img src="assets/h-download.png" alt="Download" width="100%"></h2>
+
+There are two ways to use jobBench: the desktop app below, or [on your own server](#server).
+
+Download the latest version from the [Releases page](https://github.com/JesseOSteele/jobBench/releases/latest).
 
 | You have | Download |
 | --- | --- |
@@ -70,7 +84,15 @@ Your data is kept here:
 | Mac | `~/Library/Application Support/JobBench` |
 | Linux | `~/.local/share/jobbench` |
 
-### On all your devices: a small server
+### Moving between the two
+
+Use **Back up everything** at the bottom of the jobs page to download one file with all your jobs, clients, devices, PDFs and saved guides.
+**Restore backup** on another installation puts it all back. The desktop app and the server use the same format, so you can start on one and move to the other.
+Restoring replaces what is there, and keeps a copy of the old data called `before-restore.db` in your data folder.
+
+<a id="server"></a>
+
+<h2><img src="assets/h-server.png" alt="Self-hosting" width="100%"></h2>
 
 Run jobBench on a server or a spare Linux machine and open it from your computer, Mac and iPhone.
 A free-tier cloud VM or a Raspberry Pi is plenty. You need Python 3.8 or newer and systemd.
@@ -96,13 +118,8 @@ sudo tailscale serve --bg 8765
 You can also run the standalone app on Linux with `python3 desktop/jobbench_desktop.py`. It opens in your browser unless
 [pywebview](https://pywebview.flowrl.com) is installed, in which case it gets its own window.
 
-### Moving between the two
-
-Use **Back up everything** at the bottom of the jobs page to download one file with all your jobs, clients, devices, PDFs and saved guides.
-**Restore backup** on another installation puts it all back. The desktop app and the server use the same format, so you can start on one and move to the other.
-Restoring replaces what is there, and keeps a copy of the old data called `before-restore.db` in your data folder.
-
-## Apple Calendar (server version, optional)
+<details>
+<summary><b>Apple Calendar sync (optional)</b></summary>
 
 Create an iCloud calendar called **Jobs**, make an app-specific password at account.apple.com, then on the server run
 
@@ -113,7 +130,10 @@ python3 ~/jobbench/setup_icloud.py
 Sync is one way, from jobBench to Calendar. The password is stored in `~/.config/jobbench/icloud.json`, readable only by you.
 Delete that file to disconnect. Job addresses are included in calendar events, so they are stored in your iCloud calendar too.
 
-## Updates
+</details>
+
+<details>
+<summary><b>Automatic updates</b></summary>
 
 On a server, `install-server.sh` also sets up a timer that checks this repository every five minutes. If there's a newer
 commit it downloads it, checks it compiles, installs it, and rolls back automatically if the app doesn't start.
@@ -126,7 +146,11 @@ Your data is never touched. Things to know:
 
 The desktop apps don't update themselves. Download the new version from the Releases page and run it. Your data is kept.
 
-## Client data and privacy
+</details>
+
+<a id="privacy"></a>
+
+<h2><img src="assets/h-privacy.png" alt="Privacy" width="100%"></h2>
 
 jobBench stores names, contact details and addresses, which is personal data. It stays on your own computer or server and never goes to GitHub.
 If you keep other people's details for paid work, UK GDPR applies to you. This is not legal advice, but in short:
@@ -134,14 +158,10 @@ keep only what you need, delete it when you no longer need it (HMRC expects busi
 keep the device private and its disk encrypted, and be able to give someone their data or delete it on request.
 The Clients tab has buttons for both. The ICO has a short online check for whether you need to register.
 
-## About iFixit
+### About iFixit
 
 Manuals and guides come from iFixit's public API and are licensed for non-commercial use. Personal projects are fine.
 For paid client work, check with iFixit (api@ifixit.com) before relying on it. jobBench isn't affiliated with iFixit.
-
-## Also from me
-
-[discPrint](https://github.com/JesseOSteele/discPrint) designs and prints CD disc labels and jewel case inserts.
 
 ## Contributing
 
@@ -162,3 +182,7 @@ GitHub builds the Windows and Mac apps, checks that each one starts and saves a 
 Copyright (C) 2026 Jesse Steele. jobBench is free software: you can redistribute it and/or modify it under the terms of the
 GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or
 (at your option) any later version. See [LICENSE](LICENSE).
+
+<p align="center">
+  <a href="https://github.com/JesseOSteele/discPrint"><img src="assets/also-discprint.png" alt="Also from me: discPrint, design and print CD labels and jewel case inserts" width="100%"></a>
+</p>
