@@ -56,11 +56,19 @@ section h3{margin-top:0}#manuals,.manuals{max-height:230px;overflow:auto}#manual
 .job{grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:12px 14px}
 .job>:nth-child(1){grid-column:1/-1}.job>:nth-child(4){grid-column:1/-1;text-align:left;display:flex;gap:4px 10px;align-items:baseline;flex-wrap:wrap}
 .job strong{white-space:normal}.line .go{margin-right:10px;min-width:84px}}
+.ob{display:flex;align-items:center;gap:5px;font:600 12px/1 inherit;font-family:inherit;color:var(--accent);background:none;border:0;border-radius:4px;padding:0;margin:0 0 3px;cursor:pointer}
+.ob svg{width:14px;height:14px}
+#obabout{border:1px solid var(--line);border-radius:18px;background:var(--card);color:inherit;width:min(360px,calc(100vw - 32px));padding:20px}
+#obabout::backdrop{background:#0007}
+#obabout h2{margin:0;font-size:22px}#obabout p{margin:6px 0 12px;font-size:14px}
+#obabout a{display:block;padding:9px 0;border-top:1px solid var(--line);color:var(--accent);text-decoration:none}
+#obabout .x{display:block;margin:12px 0 0 auto}
 </style>
 </head>
 <body>
 <main>
-<header><h1>jobBench</h1><button class="primary" id="new">+ New job</button><button class="primary" id="newdevice" hidden>+ New device</button></header>
+<header><div><button type="button" class="ob" popovertarget="obabout" aria-label="openBench: about this app"><svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="116" fill="#0a6cff"/><g fill="#fff"><rect x="212" y="136" width="88" height="104" rx="18"/><rect x="64" y="256" width="384" height="56" rx="18"/><rect x="108" y="300" width="44" height="124" rx="16"/><rect x="360" y="300" width="44" height="124" rx="16"/></g><g fill="#7db8ff"><circle cx="144" cy="188" r="52"/><path d="M372 128l62 115H306z"/><rect x="140" y="352" width="232" height="28" rx="10"/></g></svg>openBench</button><h1>jobBench</h1></div><button class="primary" id="new">+ New job</button><button class="primary" id="newdevice" hidden>+ New device</button></header>
+<dialog id="obabout" popover aria-labelledby="obname"><h2 id="obname">jobBench</h2><p>Part of openBench: free, open-source tools from one workshop. <span id="obver"></span><br>GPL-3.0-or-later</p><a href="https://jesseosteele.github.io/openBench/" target="_blank" rel="noopener">See all openBench apps</a><a href="https://github.com/JesseOSteele/discPrint" target="_blank" rel="noopener">discPrint: CD labels and case inserts</a><a href="https://github.com/JesseOSteele/wayPrint" target="_blank" rel="noopener">wayPrint: wayfinding signs and labels</a><a href="https://github.com/JesseOSteele/jobBench" target="_blank" rel="noopener">Source code</a><a href="https://github.com/JesseOSteele/jobBench/issues" target="_blank" rel="noopener">Report a problem</a><button type="button" class="x" popovertarget="obabout" popovertargetaction="hide">Close</button></dialog>
 <nav class="tabs"><button id="tab-jobs" aria-pressed="true">Jobs</button><button id="tab-clients" aria-pressed="false">Clients</button><button id="tab-devices" aria-pressed="false">Devices</button></nav>
 <div id="view-jobs">
 <section class="stats" id="stats"></section>
@@ -256,7 +264,7 @@ function readParts(){return [...$('#parts').children].map(r=>{const o={};r.query
 function total(){const p=readParts();F.parts.disabled=p.length>0;
   if(p.length)F.parts.value=(p.reduce((a,x)=>a+x.qty*x.cost_pence,0)/100).toFixed(2)}
 $('#addpart').onclick=()=>{partRow();total()};
-api('/api/version').then(v=>{$('#ver').textContent='jobBench v'+v.version}).catch(()=>{});
+api('/api/version').then(v=>{$('#ver').textContent='jobBench v'+v.version;$('#obver').textContent='Version '+v.version+'.'}).catch(()=>{});
 async function syncStatus(){
   try{const c=await api('/api/calendar');$('#sync').textContent=!c.configured?'Apple Calendar not connected':c.error?'Calendar sync problem: '+c.error:c.last?'Apple Calendar synced':'Apple Calendar connecting…'}catch(e){}
 }
